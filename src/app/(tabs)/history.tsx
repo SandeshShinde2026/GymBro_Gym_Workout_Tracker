@@ -89,14 +89,21 @@ export default function HistoryTabScreen() {
   const monthlySetsCount = Object.values(activityMap).reduce((a, b) => a + b.sets, 0);
   const activeDaysCount = Object.values(activityMap).filter((a) => a.workouts > 0).length;
 
-  const monthDays = useMemo(() => {
-    return Array.from({ length: bounds.daysInMonth }, (_, i) => {
+  const monthRows = useMemo(() => {
+    const days = Array.from({ length: bounds.daysInMonth }, (_, i) => {
       const day = i + 1;
       const iso = `${viewMonth.year}-${String(viewMonth.month + 1).padStart(2, '0')}-${String(
         day
       ).padStart(2, '0')}`;
       return { day, iso };
     });
+    const rows: Array<Array<{ day: number; iso: string } | null>> = [];
+    for (let i = 0; i < days.length; i += 8) {
+      const slice: Array<{ day: number; iso: string } | null> = days.slice(i, i + 8);
+      while (slice.length < 8) slice.push(null);
+      rows.push(slice);
+    }
+    return rows;
   }, [bounds.daysInMonth, viewMonth]);
 
   const shiftMonth = (delta: number) => {
@@ -125,80 +132,92 @@ export default function HistoryTabScreen() {
         </View>
 
         {/* GitHub-Style Monthly Contribution Grid */}
-        <Card style={{ gap: spacing.md }}>
+        <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Pressable onPress={() => shiftMonth(-1)} style={{ padding: 6 }}>
+            <Pressable onPress={() => shiftMonth(-1)} style={{ padding: 4 }}>
               <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
             </Pressable>
             <ThemedText variant="headline">{monthLabel}</ThemedText>
-            <Pressable onPress={() => shiftMonth(1)} style={{ padding: 6 }}>
+            <Pressable onPress={() => shiftMonth(1)} style={{ padding: 4 }}>
               <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
             </Pressable>
           </View>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {monthDays.map((cell) => {
-              const isSelected = cell.iso === selectedDate;
-              const isToday = cell.iso === todayISO;
-              const level = getContributionLevel(activityMap[cell.iso]);
-              const grad = level === 0 ? null : CONTRIBUTION_GRADIENTS[level];
-              const gradId = `hist_tile_${cell.day}`;
+          <View style={{ gap: 6 }}>
+            {monthRows.map((row, rowIdx) => (
+              <View key={`row-${rowIdx}`} style={{ flexDirection: 'row', gap: 6 }}>
+                {row.map((cell, colIdx) => {
+                  if (!cell) {
+                    return <View key={`empty-${rowIdx}-${colIdx}`} style={{ flex: 1, height: 34 }} />;
+                  }
+                  const isSelected = cell.iso === selectedDate;
+                  const isToday = cell.iso === todayISO;
+                  const level = getContributionLevel(activityMap[cell.iso]);
+                  const grad = level === 0 ? null : CONTRIBUTION_GRADIENTS[level];
+                  const gradId = `hist_tile_${cell.day}`;
 
-              return (
-                <Pressable
-                  key={cell.iso}
-                  onPress={() => {
-                    void hapticLight();
-                    setSelectedDate(cell.iso);
-                  }}
-                  style={{
-                    width: '12.6%',
-                    aspectRatio: 1,
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: grad ? 'transparent' : 'rgba(255, 255, 255, 0.04)',
-                    borderWidth: isSelected ? 2 : isToday ? 1.5 : 1,
-                    borderColor: isSelected
-                      ? '#FFFFFF'
-                      : isToday
-                        ? colors.accentText
-                        : grad
-                          ? 'rgba(0, 163, 255, 0.35)'
-                          : 'rgba(255, 255, 255, 0.07)',
-                  }}
-                >
-                  {grad ? (
-                    <Svg style={StyleSheet.absoluteFill}>
-                      <Defs>
-                        <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-                          <Stop offset="0%" stopColor={grad[0]} />
-                          <Stop offset="100%" stopColor={grad[1]} />
-                        </LinearGradient>
-                      </Defs>
-                      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gradId})`} />
-                    </Svg>
-                  ) : null}
-                  <ThemedText
-                    variant="caption"
-                    color={
-                      grad || isSelected
-                        ? '#FFFFFF'
-                        : isToday
-                          ? colors.accentText
-                          : colors.textSecondary
-                    }
-                    style={{
-                      fontVariant: ['tabular-nums'],
-                      fontWeight: grad || isSelected || isToday ? '700' : '500',
-                    }}
-                  >
-                    {cell.day}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
+                  return (
+                    <Pressable
+                      key={cell.iso}
+                      onPress={() => {
+                        void hapticLight();
+                        setSelectedDate(cell.iso);
+                      }}
+                      style={{
+                        flex: 1,
+                        height: 34,
+                        borderRadius: 7,
+                        overflow: 'hidden',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: grad ? 'transparent' : 'rgba(255, 255, 255, 0.045)',
+                        borderWidth: isSelected ? 1.75 : isToday ? 1.25 : 1,
+                        borderColor: isSelected
+                          ? '#FFFFFF'
+                          : isToday
+                            ? colors.accentText
+                            : grad
+                              ? 'rgba(0, 163, 255, 0.45)'
+                              : 'rgba(255, 255, 255, 0.07)',
+                      }}
+                    >
+                      {grad ? (
+                        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                          <Svg width="100%" height="100%">
+                            <Defs>
+                              <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+                                <Stop offset="0%" stopColor={grad[0]} />
+                                <Stop offset="100%" stopColor={grad[1]} />
+                              </LinearGradient>
+                            </Defs>
+                            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gradId})`} />
+                          </Svg>
+                        </View>
+                      ) : null}
+                      <ThemedText
+                        variant="caption"
+                        color={
+                          grad || isSelected
+                            ? '#FFFFFF'
+                            : isToday
+                              ? colors.accentText
+                              : colors.textSecondary
+                        }
+                        style={{
+                          fontSize: 12,
+                          lineHeight: 16,
+                          textAlign: 'center',
+                          fontVariant: ['tabular-nums'],
+                          fontWeight: grad || isSelected || isToday ? '700' : '500',
+                        }}
+                      >
+                        {cell.day}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </View>
 
           <View
@@ -206,7 +225,6 @@ export default function HistoryTabScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              paddingTop: 2,
             }}
           >
             <ThemedText variant="micro" color={colors.textSecondary}>
@@ -218,8 +236,8 @@ export default function HistoryTabScreen() {
               </ThemedText>
               <View
                 style={{
-                  width: 11,
-                  height: 11,
+                  width: 10,
+                  height: 10,
                   borderRadius: 3,
                   backgroundColor: 'rgba(255, 255, 255, 0.06)',
                   borderWidth: 1,
@@ -230,8 +248,8 @@ export default function HistoryTabScreen() {
                 <View
                   key={lvl}
                   style={{
-                    width: 11,
-                    height: 11,
+                    width: 10,
+                    height: 10,
                     borderRadius: 3,
                     backgroundColor: CONTRIBUTION_GRADIENTS[lvl][1],
                   }}
