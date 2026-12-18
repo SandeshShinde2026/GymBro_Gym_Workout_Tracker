@@ -170,12 +170,15 @@ export default function HistoryTabScreen() {
                         overflow: 'hidden',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: grad ? 'transparent' : 'rgba(255, 255, 255, 0.045)',
-                        borderWidth: isSelected ? 1.75 : isToday ? 1.25 : 1,
-                        borderColor: isSelected
-                          ? '#FFFFFF'
-                          : isToday
-                            ? colors.accentText
+                        backgroundColor: grad
+                          ? 'transparent'
+                          : isSelected || isToday
+                            ? 'rgba(7, 91, 255, 0.16)'
+                            : 'rgba(255, 255, 255, 0.045)',
+                        borderWidth: isSelected ? 1.75 : isToday ? 1.5 : 1,
+                        borderColor:
+                          isSelected || isToday
+                            ? colors.accent
                             : grad
                               ? 'rgba(0, 163, 255, 0.45)'
                               : 'rgba(255, 255, 255, 0.07)',
