@@ -152,9 +152,9 @@ export default function HomeDashboardScreen() {
         }
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
-          paddingTop: spacing.sm,
-          paddingBottom: 110,
-          gap: spacing.lg,
+          paddingTop: spacing.xs,
+          paddingBottom: 96,
+          gap: 12,
         }}
       >
         {/* Top Brand Bar + Avatar */}
@@ -165,10 +165,10 @@ export default function HomeDashboardScreen() {
             justifyContent: 'space-between',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <GymBroLogo size={28} />
-            <ThemedText variant="title2" style={{ letterSpacing: -0.4 }}>
-              Gym<ThemedText variant="title2" color={colors.accentText}>Bro</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <GymBroLogo size={24} />
+            <ThemedText variant="headline" style={{ fontSize: 19, letterSpacing: -0.4 }}>
+              Gym<ThemedText variant="headline" color={colors.accentText} style={{ fontSize: 19 }}>Bro</ThemedText>
             </ThemedText>
           </View>
 
@@ -176,9 +176,9 @@ export default function HomeDashboardScreen() {
             onPress={() => router.push('/profile')}
             accessibilityLabel="Profile and settings"
             style={({ pressed }) => ({
-              width: 38,
-              height: 38,
-              borderRadius: 19,
+              width: 34,
+              height: 34,
+              borderRadius: 17,
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
@@ -187,7 +187,7 @@ export default function HomeDashboardScreen() {
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <ThemedText variant="subheadline" color={colors.textPrimary}>
+            <ThemedText variant="caption" color={colors.textPrimary}>
               {(firstName[0] ?? 'A').toUpperCase()}
             </ThemedText>
             {showOfflineDot ? (
@@ -196,9 +196,9 @@ export default function HomeDashboardScreen() {
                   position: 'absolute',
                   top: 0,
                   right: 0,
-                  width: 9,
-                  height: 9,
-                  borderRadius: 4.5,
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
                   backgroundColor: colors.warning,
                   borderWidth: 1.5,
                   borderColor: colors.background,
@@ -209,17 +209,17 @@ export default function HomeDashboardScreen() {
         </View>
 
         {/* Eyebrow Date + Greeting */}
-        <View style={{ gap: 2 }}>
+        <View style={{ gap: 1 }}>
           <ThemedText
-            variant="caption"
+            variant="micro"
             color={colors.textSecondary}
             style={{ letterSpacing: 0.7 }}
           >
             {formatEyebrowDate(todayISO)}
           </ThemedText>
-          <ThemedText variant="largeTitle">
+          <ThemedText variant="title1" style={{ fontSize: 25, lineHeight: 30 }}>
             {greetingWord},{' '}
-            <ThemedText variant="largeTitle" color={colors.accentText}>
+            <ThemedText variant="title1" color={colors.accentText} style={{ fontSize: 25, lineHeight: 30 }}>
               {firstName}
             </ThemedText>
           </ThemedText>
@@ -244,10 +244,10 @@ export default function HomeDashboardScreen() {
                 }}
                 style={{
                   flex: 1,
-                  paddingVertical: 10,
+                  paddingVertical: 6,
                   borderRadius: radius.md,
                   alignItems: 'center',
-                  gap: 4,
+                  gap: 2,
                   backgroundColor: isToday ? 'rgba(7, 91, 255, 0.16)' : colors.surface,
                   borderWidth: isToday ? 1.5 : 1,
                   borderColor: isToday ? colors.accent : colors.border,
@@ -256,36 +256,37 @@ export default function HomeDashboardScreen() {
                 <ThemedText
                   variant="micro"
                   color={isToday ? colors.textPrimary : colors.textSecondary}
+                  style={{ fontSize: 10 }}
                 >
                   {SHORT_WEEKDAYS[idx]}
                 </ThemedText>
                 <ThemedText
-                  variant="bodyMedium"
+                  variant="subheadline"
                   color={colors.textPrimary}
-                  style={{ fontVariant: ['tabular-nums'] }}
+                  style={{ fontVariant: ['tabular-nums'], fontWeight: '700' }}
                 >
                   {Number(date.slice(8))}
                 </ThemedText>
-                <View style={{ height: 14, justifyContent: 'center', alignItems: 'center' }}>
+                <View style={{ height: 12, justifyContent: 'center', alignItems: 'center' }}>
                   {trained ? (
-                    <Ionicons name="checkmark" size={14} color={colors.success} />
+                    <Ionicons name="checkmark" size={12} color={colors.success} />
                   ) : isToday || isScheduled ? (
                     <View
                       style={{
-                        width: 5,
-                        height: 5,
-                        borderRadius: 2.5,
+                        width: 4.5,
+                        height: 4.5,
+                        borderRadius: 2.25,
                         backgroundColor: colors.accentText,
                       }}
                     />
                   ) : (
                     <View
                       style={{
-                        width: 4,
-                        height: 4,
+                        width: 3.5,
+                        height: 3.5,
                         borderRadius: 2,
                         backgroundColor: colors.textTertiary,
-                        opacity: 0.45,
+                        opacity: 0.4,
                       }}
                     />
                   )}
@@ -296,9 +297,11 @@ export default function HomeDashboardScreen() {
         </View>
 
         {/* Hero Section Headline */}
-        <View style={{ gap: 2 }}>
-          <ThemedText variant="title1">Ready to get stronger?</ThemedText>
-          <ThemedText variant="subheadline" color={colors.textSecondary}>
+        <View style={{ gap: 1 }}>
+          <ThemedText variant="title2" style={{ fontSize: 21, lineHeight: 26 }}>
+            Ready to get stronger?
+          </ThemedText>
+          <ThemedText variant="caption" color={colors.textSecondary}>
             Consistency beats intensity.
           </ThemedText>
         </View>
@@ -306,7 +309,7 @@ export default function HomeDashboardScreen() {
         {/* Today's Workout Hero Card with Dumbbell Artwork */}
         <WorkoutHeroBackground>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="calendar-outline" size={14} color={colors.cyan} />
+            <Ionicons name="calendar-outline" size={13} color={colors.cyan} />
             <ThemedText
               variant="micro"
               color={colors.cyan}
@@ -320,7 +323,13 @@ export default function HomeDashboardScreen() {
             </ThemedText>
           </View>
 
-          <ThemedText variant="largeTitle" color="#FFFFFF" style={{ maxWidth: '72%' }}>
+          <ThemedText
+            variant="title1"
+            color="#FFFFFF"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ maxWidth: '64%', fontSize: 24, lineHeight: 29 }}
+          >
             {inProgress
               ? inProgress.workoutName
               : hasPlannedWorkout && todayPlan
@@ -330,7 +339,7 @@ export default function HomeDashboardScreen() {
                   : 'Custom Workout'}
           </ThemedText>
 
-          <ThemedText variant="subheadline" color="rgba(245, 247, 250, 0.78)">
+          <ThemedText variant="caption" color="rgba(245, 247, 250, 0.80)">
             {inProgress
               ? `${inProgress.exercises.length} exercises · ${countCompletedSets(inProgress)} sets logged`
               : hasPlannedWorkout
@@ -340,31 +349,31 @@ export default function HomeDashboardScreen() {
                   : 'Pick a saved day or log any workout'}
           </ThemedText>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
             <Pressable
               onPress={handlePrimaryHeroPress}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 8,
-                backgroundColor: '#1E6BFF',
-                paddingHorizontal: 18,
-                paddingVertical: 11,
-                borderRadius: radius.md,
+                gap: 7,
+                backgroundColor: '#256EFF',
+                paddingHorizontal: 16,
+                paddingVertical: 9,
+                borderRadius: radius.sm,
                 opacity: pressed ? 0.85 : 1,
                 shadowColor: '#075BFF',
-                shadowOffset: { width: 0, height: 6 },
+                shadowOffset: { width: 0, height: 5 },
                 shadowOpacity: 0.45,
-                shadowRadius: 12,
+                shadowRadius: 10,
                 elevation: 5,
               })}
             >
               <Ionicons
                 name={inProgress || hasPlannedWorkout ? 'play' : 'add'}
-                size={16}
+                size={14}
                 color="#FFFFFF"
               />
-              <ThemedText variant="headline" color="#FFFFFF">
+              <ThemedText variant="subheadline" color="#FFFFFF" style={{ fontWeight: '600' }}>
                 {inProgress
                   ? 'Resume workout'
                   : hasPlannedWorkout
@@ -380,10 +389,10 @@ export default function HomeDashboardScreen() {
                   setLogSheetVisible(true);
                 }}
                 style={({ pressed }) => ({
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  borderRadius: radius.md,
-                  backgroundColor: 'rgba(8, 10, 13, 0.55)',
+                  paddingHorizontal: 10,
+                  paddingVertical: 8,
+                  borderRadius: radius.sm,
+                  backgroundColor: 'rgba(8, 10, 13, 0.50)',
                   borderWidth: 1,
                   borderColor: 'rgba(255, 255, 255, 0.16)',
                   opacity: pressed ? 0.75 : 1,
@@ -400,50 +409,50 @@ export default function HomeDashboardScreen() {
         {/* 3-Column Quick Stats Row */}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Card
-            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            style={{ flex: 1, padding: 12, gap: 6 }}
             onPress={() => router.push('/(tabs)/history')}
           >
-            <Ionicons name="barbell-outline" size={20} color={colors.accentText} />
-            <View style={{ gap: 2 }}>
-              <ThemedText variant="title1" style={{ fontVariant: ['tabular-nums'] }}>
+            <Ionicons name="barbell-outline" size={18} color={colors.accentText} />
+            <View style={{ gap: 1 }}>
+              <ThemedText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
                 {stats?.monthlyWorkouts ?? 0}
               </ThemedText>
-              <ThemedText variant="caption" color={colors.textSecondary}>
+              <ThemedText variant="micro" color={colors.textSecondary} style={{ fontWeight: '500', letterSpacing: 0 }}>
                 Workouts this month
               </ThemedText>
             </View>
           </Card>
 
           <Card
-            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            style={{ flex: 1, padding: 12, gap: 6 }}
             onPress={() => router.push('/(tabs)/progress')}
           >
-            <Ionicons name="layers-outline" size={20} color={colors.accentText} />
-            <View style={{ gap: 2 }}>
+            <Ionicons name="layers-outline" size={18} color={colors.accentText} />
+            <View style={{ gap: 1 }}>
               <ThemedText
-                variant="title1"
+                variant="title2"
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 style={{ fontVariant: ['tabular-nums'] }}
               >
                 {formatVolume(stats?.weeklyVolumeKg ?? 0, unit)}
               </ThemedText>
-              <ThemedText variant="caption" color={colors.textSecondary}>
+              <ThemedText variant="micro" color={colors.textSecondary} style={{ fontWeight: '500', letterSpacing: 0 }}>
                 Volume this week
               </ThemedText>
             </View>
           </Card>
 
           <Card
-            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            style={{ flex: 1, padding: 12, gap: 6 }}
             onPress={() => router.push('/(tabs)/progress')}
           >
-            <Ionicons name="trophy-outline" size={20} color={colors.accentText} />
-            <View style={{ gap: 2 }}>
-              <ThemedText variant="title1" style={{ fontVariant: ['tabular-nums'] }}>
+            <Ionicons name="trophy-outline" size={18} color={colors.accentText} />
+            <View style={{ gap: 1 }}>
+              <ThemedText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
                 {stats?.monthlyPRCount ?? 0}
               </ThemedText>
-              <ThemedText variant="caption" color={colors.textSecondary}>
+              <ThemedText variant="micro" color={colors.textSecondary} style={{ fontWeight: '500', letterSpacing: 0 }}>
                 New PRs
               </ThemedText>
             </View>
@@ -451,25 +460,25 @@ export default function HomeDashboardScreen() {
         </View>
 
         {/* Recent Personal Records */}
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <ThemedText variant="title2">Recent personal records</ThemedText>
+            <ThemedText variant="headline">Recent personal records</ThemedText>
             <Pressable
               onPress={() => router.push('/(tabs)/progress')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
-              <ThemedText variant="subheadline" color={colors.accentText}>
+              <ThemedText variant="caption" color={colors.accentText}>
                 See all
               </ThemedText>
-              <Ionicons name="arrow-forward" size={14} color={colors.accentText} />
+              <Ionicons name="arrow-forward" size={13} color={colors.accentText} />
             </Pressable>
           </View>
 
           {stats && stats.recentPRs.length > 0 ? (
-            <Card style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}>
-              {stats.recentPRs.slice(0, 3).map((pr, index) => (
+            <Card style={{ paddingVertical: 4, paddingHorizontal: spacing.md }}>
+              {stats.recentPRs.slice(0, 2).map((pr, index) => (
                 <React.Fragment key={pr.id}>
-                  {index > 0 ? <Divider style={{ marginVertical: 4 }} /> : null}
+                  {index > 0 ? <Divider style={{ marginVertical: 2 }} /> : null}
                   <Pressable
                     onPress={() =>
                       router.push({ pathname: '/exercises/[id]', params: { id: pr.exerciseId } })
@@ -478,16 +487,16 @@ export default function HomeDashboardScreen() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      paddingVertical: 10,
+                      paddingVertical: 8,
                       gap: 10,
                       opacity: pressed ? 0.75 : 1,
                     })}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                       <View
                         style={{
-                          width: 38,
-                          height: 38,
+                          width: 34,
+                          height: 34,
                           borderRadius: radius.sm,
                           backgroundColor: colors.surfaceElevated,
                           borderWidth: 1,
@@ -496,10 +505,10 @@ export default function HomeDashboardScreen() {
                           justifyContent: 'center',
                         }}
                       >
-                        <Ionicons name="barbell" size={18} color={colors.textSecondary} />
+                        <Ionicons name="barbell" size={16} color={colors.textSecondary} />
                       </View>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <ThemedText variant="bodyMedium" numberOfLines={1}>
+                      <View style={{ flex: 1, gap: 1 }}>
+                        <ThemedText variant="subheadline" numberOfLines={1} style={{ fontWeight: '600' }}>
                           {pr.exerciseName}
                         </ThemedText>
                         <ThemedText variant="caption" color={colors.textSecondary}>
@@ -510,24 +519,24 @@ export default function HomeDashboardScreen() {
                       </View>
                     </View>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <View
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
                           gap: 4,
                           backgroundColor: colors.accentSoft,
-                          paddingHorizontal: 10,
+                          paddingHorizontal: 9,
                           paddingVertical: 4,
                           borderRadius: radius.pill,
                         }}
                       >
-                        <Ionicons name="trending-up" size={12} color={colors.accentText} />
+                        <Ionicons name="trending-up" size={11} color={colors.accentText} />
                         <ThemedText variant="micro" color={colors.accentText}>
                           New PR
                         </ThemedText>
                       </View>
-                      <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                      <Ionicons name="chevron-forward" size={15} color={colors.textTertiary} />
                     </View>
                   </Pressable>
                 </React.Fragment>
@@ -549,10 +558,11 @@ export default function HomeDashboardScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            padding: 14,
+            gap: 10,
           }}
         >
-          <View style={{ gap: 6, maxWidth: '46%' }}>
+          <View style={{ gap: 4, maxWidth: '46%' }}>
             <ThemedText variant="headline">Your progress</ThemedText>
             <ThemedText variant="caption" color={colors.textSecondary}>
               Estimated strength
@@ -564,18 +574,18 @@ export default function HomeDashboardScreen() {
                 alignSelf: 'flex-start',
                 gap: 4,
                 backgroundColor: colors.accentSoft,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
+                paddingHorizontal: 9,
+                paddingVertical: 4,
                 borderRadius: radius.pill,
-                marginTop: 4,
+                marginTop: 2,
               }}
             >
               <Ionicons
                 name={stats && stats.strengthDeltaPct < 0 ? 'trending-down' : 'trending-up'}
-                size={13}
+                size={12}
                 color={colors.cyan}
               />
-              <ThemedText variant="subheadline" color={colors.accentText}>
+              <ThemedText variant="caption" color={colors.accentText}>
                 {stats
                   ? `${stats.strengthDeltaPct > 0 ? '+' : ''}${stats.strengthDeltaPct}%`
                   : '0%'}
@@ -585,9 +595,9 @@ export default function HomeDashboardScreen() {
 
           <View style={{ flex: 1 }}>
             {stats && stats.strengthPoints.length > 0 ? (
-              <StrengthSparkline data={stats.strengthPoints} height={86} />
+              <StrengthSparkline data={stats.strengthPoints} height={74} />
             ) : (
-              <View style={{ height: 86, alignItems: 'flex-end', justifyContent: 'center' }}>
+              <View style={{ height: 74, alignItems: 'flex-end', justifyContent: 'center' }}>
                 <ThemedText variant="caption" color={colors.textTertiary}>
                   Log workouts to chart
                 </ThemedText>

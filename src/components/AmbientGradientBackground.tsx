@@ -132,9 +132,9 @@ export function AmbientGradientBackground({
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
-            <RadialGradient id={`vig_${uid}`} cx="56%" cy="38%" r="76%">
+            <RadialGradient id={`vig_${uid}`} cx="64%" cy="38%" r="74%">
               <Stop offset="0%" stopColor="#080A0D" stopOpacity={0} />
-              <Stop offset="62%" stopColor="#080A0D" stopOpacity={0.22} />
+              <Stop offset="66%" stopColor="#080A0D" stopOpacity={0.18} />
               <Stop
                 offset="100%"
                 stopColor="#080A0D"

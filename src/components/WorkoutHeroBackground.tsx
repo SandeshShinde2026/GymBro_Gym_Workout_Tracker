@@ -51,19 +51,18 @@ export function WorkoutHeroBackground({
         accessible={false}
       />
 
-      {/* Directional Contrast Scrim + Bottom-Center Electric Glow */}
+      {/* Subtle left-edge readability scrim preserving WebP bottom electric-blue glow */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id={`scrim_${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0%" stopColor="#06132F" stopOpacity={0.92} />
-              <Stop offset="48%" stopColor="#06132F" stopOpacity={0.62} />
-              <Stop offset="78%" stopColor="#06132F" stopOpacity={0.18} />
-              <Stop offset="100%" stopColor="#080A0D" stopOpacity={0.05} />
+              <Stop offset="0%" stopColor="#06132F" stopOpacity={0.62} />
+              <Stop offset="36%" stopColor="#06132F" stopOpacity={0.22} />
+              <Stop offset="62%" stopColor="#06132F" stopOpacity={0} />
             </LinearGradient>
-            <RadialGradient id={`rim_${uid}`} cx="42%" cy="95%" r="65%">
-              <Stop offset="0%" stopColor="#075BFF" stopOpacity={0.5} />
-              <Stop offset="55%" stopColor="#003B9E" stopOpacity={0.18} />
+            <RadialGradient id={`rim_${uid}`} cx="38%" cy="100%" r="55%">
+              <Stop offset="0%" stopColor="#075BFF" stopOpacity={0.34} />
+              <Stop offset="60%" stopColor="#003B9E" stopOpacity={0.1} />
               <Stop offset="100%" stopColor="#06132F" stopOpacity={0} />
             </RadialGradient>
           </Defs>
@@ -114,7 +113,8 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   content: {
-    padding: 20,
-    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    gap: 6,
   },
 });
