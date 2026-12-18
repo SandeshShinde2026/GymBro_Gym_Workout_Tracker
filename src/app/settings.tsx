@@ -231,6 +231,16 @@ export default function SettingsScreen() {
             if (user) void syncService.syncNow(user.id);
           }}
         />
+        <Button
+          title="Force Re-upload Local Data"
+          variant="ghost"
+          size="sm"
+          onPress={async () => {
+            if (!user) return;
+            const queued = await syncService.requeueAllLocalData(user.id);
+            Alert.alert('Cloud Sync', `Queued ${queued} local records for upload.`);
+          }}
+        />
       </Card>
 
       {/* Data & Account */}

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   TextInput,
   View,
@@ -17,6 +18,7 @@ import {
   summarizeBattleTally,
 } from '@/services/comparisonMetrics';
 import { gymBroService } from '@/services/gymBroService';
+import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type {
@@ -43,6 +45,7 @@ export default function BroHeadToHeadScreen() {
   const [range, setRange] = useState<GymBroRange>('30d');
   const [data, setData] = useState<HeadToHeadComparison | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
@@ -61,8 +64,14 @@ export default function BroHeadToHeadScreen() {
       setLoading(true);
       setErrorMsg(null);
       try {
+        if (user) {
+          await syncService.syncNow(user.id);
+        }
         const res = await gymBroService.getHeadToHead(id, selectedRange);
         setData(res);
+        if (res.exerciseBattles.length > 0 && !res.exerciseBattles.some((b) => b.isCommon)) {
+          setCommonOnly(false);
+        }
         setSelectedExerciseId((prev) => {
           if (prev && res.exerciseBattles.some((b) => b.exerciseId === prev)) {
             return prev;
@@ -77,9 +86,10 @@ export default function BroHeadToHeadScreen() {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to load comparison.');
       } finally {
         setLoading(false);
+        setRefreshing(false);
       }
     },
-    [id, range]
+    [id, range, user]
   );
 
   useEffect(() => {
@@ -219,6 +229,16 @@ export default function BroHeadToHeadScreen() {
         </View>
       ) : data && data.mySummary && data.broSummary ? (
         <ScrollView
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void loadComparison(range);
+              }}
+              tintColor={colors.accent}
+            />
+          }
           contentContainerStyle={{
             padding: spacing.lg,
             gap: spacing.lg,

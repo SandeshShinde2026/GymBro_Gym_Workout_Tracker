@@ -82,6 +82,9 @@ export const syncService = {
           a.createdAt.localeCompare(b.createdAt)
       );
 
+      let firstError: string | null = null;
+      let failedCount = 0;
+
       for (const item of queue) {
         const payload = JSON.parse(item.payload) as Record<string, unknown>;
         if (item.operation === 'delete') {
@@ -91,7 +94,9 @@ export const syncService = {
             .eq('id', item.entityId);
           if (error) {
             await syncQueueRepository.markFailed(item.id, error.message);
-            throw new Error(error.message);
+            failedCount += 1;
+            if (!firstError) firstError = `${item.entityType}: ${error.message}`;
+            continue;
           }
         } else {
           const conflictTarget =
@@ -105,24 +110,31 @@ export const syncService = {
             .upsert(payload, { onConflict: conflictTarget });
           if (error) {
             await syncQueueRepository.markFailed(item.id, error.message);
-            throw new Error(error.message);
+            failedCount += 1;
+            if (!firstError) firstError = `${item.entityType}: ${error.message}`;
+            continue;
           }
         }
         await syncQueueRepository.remove(item.id);
       }
 
-      // Pull delta changes from Supabase since last_synced_at
+      // Pull delta changes from Supabase since last_synced_at even if one push item failed
       const lastSynced = await syncQueueRepository.getMeta(`last_synced_at_${userId}`);
       await this.pullRemoteDeltas(userId, lastSynced);
 
       const syncedAt = nowUTCISO();
-      await syncQueueRepository.setMeta(`last_synced_at_${userId}`, syncedAt);
+      if (failedCount === 0) {
+        await syncQueueRepository.setMeta(`last_synced_at_${userId}`, syncedAt);
+      }
       const remaining = await this.refreshPendingCount();
       useSyncStore.getState().setSyncState({
-        status: 'synced',
-        lastSyncedAt: syncedAt,
+        status: failedCount > 0 ? 'error' : 'synced',
+        lastSyncedAt: failedCount === 0 ? syncedAt : undefined,
         pendingCount: remaining,
-        lastError: null,
+        lastError:
+          failedCount > 0
+            ? `${failedCount} item${failedCount === 1 ? '' : 's'} failed (${firstError})`
+            : null,
       });
     } catch (err) {
       const remaining = await this.refreshPendingCount();
@@ -365,29 +377,85 @@ export const syncService = {
       );
     }
 
-    // Weekly Plan Days
+    // Weekly Plan Days (reconcile id mismatches safely under PRAGMA foreign_keys = ON)
     const planDays = await fetchTable<Record<string, unknown>>('weekly_plan_days');
     for (const row of planDays) {
       if (dirtyKeys.has(`weekly_plan_days:${row.id}`)) continue;
-      await db.runAsync(
-        `INSERT INTO weekly_plan_days (
-          id, user_id, day_of_week, day_name, is_rest_day, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(user_id, day_of_week) DO UPDATE SET
-          day_name = excluded.day_name,
-          is_rest_day = excluded.is_rest_day,
-          updated_at = excluded.updated_at
-        WHERE excluded.updated_at >= weekly_plan_days.updated_at`,
-        [
-          row.id as string,
-          row.user_id as string,
-          Number(row.day_of_week),
-          (row.day_name as string) ?? '',
-          row.is_rest_day ? 1 : 0,
-          row.created_at as string,
-          row.updated_at as string,
-        ]
+      const existing = await db.getFirstAsync<{ id: string; updated_at: string }>(
+        `SELECT id, updated_at FROM weekly_plan_days WHERE user_id = ? AND day_of_week = ?`,
+        [row.user_id as string, Number(row.day_of_week)]
       );
+      if (existing && dirtyKeys.has(`weekly_plan_days:${existing.id}`)) continue;
+
+      if (existing && existing.id !== row.id) {
+        if (String(row.updated_at) < existing.updated_at) continue;
+        await db.withTransactionAsync(async () => {
+          const prevExRows = await db.getAllAsync<{
+            id: string;
+            exercise_id: string;
+            exercise_order: number;
+            created_at: string;
+            updated_at: string;
+            deleted_at: string | null;
+          }>(
+            `SELECT id, exercise_id, exercise_order, created_at, updated_at, deleted_at
+             FROM weekly_plan_exercises WHERE weekly_plan_day_id = ?`,
+            [existing.id]
+          );
+          await db.runAsync(`DELETE FROM weekly_plan_days WHERE id = ?`, [existing.id]);
+          await db.runAsync(
+            `INSERT INTO weekly_plan_days (
+              id, user_id, day_of_week, day_name, is_rest_day, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+              row.id as string,
+              row.user_id as string,
+              Number(row.day_of_week),
+              (row.day_name as string) ?? '',
+              row.is_rest_day ? 1 : 0,
+              row.created_at as string,
+              row.updated_at as string,
+            ]
+          );
+          for (const exRow of prevExRows) {
+            if (!dirtyKeys.has(`weekly_plan_exercises:${exRow.id}`)) continue;
+            await db.runAsync(
+              `INSERT INTO weekly_plan_exercises (
+                id, weekly_plan_day_id, exercise_id, exercise_order, created_at, updated_at, deleted_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              [
+                exRow.id,
+                row.id as string,
+                exRow.exercise_id,
+                exRow.exercise_order,
+                exRow.created_at,
+                exRow.updated_at,
+                exRow.deleted_at,
+              ]
+            );
+          }
+        });
+      } else {
+        await db.runAsync(
+          `INSERT INTO weekly_plan_days (
+            id, user_id, day_of_week, day_name, is_rest_day, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, day_of_week) DO UPDATE SET
+            day_name = excluded.day_name,
+            is_rest_day = excluded.is_rest_day,
+            updated_at = excluded.updated_at
+          WHERE excluded.updated_at >= weekly_plan_days.updated_at`,
+          [
+            row.id as string,
+            row.user_id as string,
+            Number(row.day_of_week),
+            (row.day_name as string) ?? '',
+            row.is_rest_day ? 1 : 0,
+            row.created_at as string,
+            row.updated_at as string,
+          ]
+        );
+      }
     }
 
     // Weekly Plan Exercises
@@ -414,5 +482,163 @@ export const syncService = {
         ]
       );
     }
+
+    // Personal Records
+    const prs = await fetchTable<Record<string, unknown>>('personal_records');
+    for (const row of prs) {
+      if (dirtyKeys.has(`personal_records:${row.id}`)) continue;
+      await db.runAsync(
+        `INSERT INTO personal_records (
+          id, user_id, exercise_id, record_type, weight, reps, value, achieved_at, workout_set_id, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, exercise_id, record_type) DO UPDATE SET
+          id = excluded.id,
+          weight = excluded.weight,
+          reps = excluded.reps,
+          value = excluded.value,
+          achieved_at = excluded.achieved_at,
+          workout_set_id = excluded.workout_set_id,
+          updated_at = excluded.updated_at
+        WHERE excluded.updated_at >= personal_records.updated_at`,
+        [
+          row.id as string,
+          row.user_id as string,
+          row.exercise_id as string,
+          row.record_type as string,
+          Number(row.weight),
+          Number(row.reps),
+          Number(row.value),
+          row.achieved_at as string,
+          row.workout_set_id as string,
+          row.created_at as string,
+          row.updated_at as string,
+        ]
+      );
+    }
+  },
+
+  async requeueAllLocalData(userId: string): Promise<number> {
+    const db = await getDatabase();
+    let count = 0;
+
+    const userRow = await db.getFirstAsync<Record<string, unknown>>(
+      `SELECT id, email, display_name, username, share_stats_with_bros, preferred_unit, height_cm, timezone, created_at, updated_at
+       FROM users WHERE id = ?`,
+      [userId]
+    );
+    if (userRow) {
+      await syncQueueRepository.enqueue('users', userId, 'upsert', {
+        ...userRow,
+        share_stats_with_bros: userRow.share_stats_with_bros !== 0,
+      });
+      count += 1;
+    }
+
+    const customExRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM exercises WHERE user_id = ? AND is_custom = 1`,
+      [userId]
+    );
+    for (const r of customExRows) {
+      let secondary: string[] = [];
+      try {
+        secondary = JSON.parse((r.secondary_muscle_groups as string) || '[]');
+      } catch {
+        secondary = [];
+      }
+      await syncQueueRepository.enqueue('exercises', r.id as string, 'upsert', {
+        ...r,
+        secondary_muscle_groups: Array.isArray(secondary) ? secondary : [],
+        is_custom: r.is_custom === 1,
+      });
+      count += 1;
+    }
+
+    const wpdRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM weekly_plan_days WHERE user_id = ?`,
+      [userId]
+    );
+    for (const r of wpdRows) {
+      await syncQueueRepository.enqueue('weekly_plan_days', r.id as string, 'upsert', {
+        ...r,
+        is_rest_day: r.is_rest_day === 1,
+      });
+      count += 1;
+    }
+
+    const wpeRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT wpe.* FROM weekly_plan_exercises wpe
+       JOIN weekly_plan_days wpd ON wpd.id = wpe.weekly_plan_day_id
+       WHERE wpd.user_id = ?`,
+      [userId]
+    );
+    for (const r of wpeRows) {
+      await syncQueueRepository.enqueue('weekly_plan_exercises', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    const sessionRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM workout_sessions WHERE user_id = ?`,
+      [userId]
+    );
+    for (const r of sessionRows) {
+      await syncQueueRepository.enqueue('workout_sessions', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    const weRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT we.* FROM workout_exercises we
+       JOIN workout_sessions ws ON ws.id = we.workout_session_id
+       WHERE ws.user_id = ?`,
+      [userId]
+    );
+    for (const r of weRows) {
+      await syncQueueRepository.enqueue('workout_exercises', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    const setRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT s.* FROM workout_sets s
+       JOIN workout_exercises we ON we.id = s.workout_exercise_id
+       JOIN workout_sessions ws ON ws.id = we.workout_session_id
+       WHERE ws.user_id = ?`,
+      [userId]
+    );
+    for (const r of setRows) {
+      await syncQueueRepository.enqueue('workout_sets', r.id as string, 'upsert', {
+        ...r,
+        is_completed: r.is_completed === 1,
+      });
+      count += 1;
+    }
+
+    const prRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM personal_records WHERE user_id = ?`,
+      [userId]
+    );
+    for (const r of prRows) {
+      await syncQueueRepository.enqueue('personal_records', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    const bwRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM body_weight_entries WHERE user_id = ?`,
+      [userId]
+    );
+    for (const r of bwRows) {
+      await syncQueueRepository.enqueue('body_weight_entries', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    const goalRows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM fitness_goals WHERE user_id = ?`,
+      [userId]
+    );
+    for (const r of goalRows) {
+      await syncQueueRepository.enqueue('fitness_goals', r.id as string, 'upsert', r);
+      count += 1;
+    }
+
+    await this.syncNow(userId);
+    return count;
   },
 };
