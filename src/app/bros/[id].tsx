@@ -11,6 +11,11 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { MuscleSplitChart, TugOfWarCard } from '@/components/charts/ComparisonBarsChart';
+import {
+  BroSplitDonutCard,
+  MuscleRadarCard,
+  TopLiftsColumnChart,
+} from '@/components/charts/BroVisualCharts';
 import { ProgressionChart } from '@/components/charts/ProgressionChart';
 import { Badge, Card, ConfirmDialog, Divider, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
 import { summarizeBattleTally } from '@/services/comparisonMetrics';
@@ -396,6 +401,27 @@ export default function BroHeadToHeadScreen() {
             ]}
           />
 
+          {/* Squad Workload Share Donut */}
+          <BroSplitDonutCard
+            myName="You"
+            broName={data.bro.displayName}
+            myVolumeKg={data.mySummary.totalVolumeKg}
+            broVolumeKg={data.broSummary.totalVolumeKg}
+            mySets={data.mySummary.totalSets}
+            broSets={data.broSummary.totalSets}
+            unit={unit}
+          />
+
+          {/* Top Lifts Grouped Column Bar Chart */}
+          {data.exerciseBattles.length > 0 ? (
+            <TopLiftsColumnChart
+              battles={data.exerciseBattles}
+              myName="You"
+              broName={data.bro.displayName}
+              unit={unit}
+            />
+          ) : null}
+
           {/* Exercise Max Weight Chart */}
           {data.exerciseBattles.length > 0 ? (
             <Card style={{ gap: spacing.md }}>
@@ -453,6 +479,15 @@ export default function BroHeadToHeadScreen() {
                 />
               )}
             </Card>
+          ) : null}
+
+          {/* Muscle Shape Radar */}
+          {data.muscleSplit.length >= 3 ? (
+            <MuscleRadarCard
+              data={data.muscleSplit}
+              myName="You"
+              broName={data.bro.displayName}
+            />
           ) : null}
 
           {/* Muscles Trained Comparison */}
