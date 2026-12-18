@@ -12,7 +12,19 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const CATEGORIES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full Body'];
-const EQUIPMENTS = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Other'];
+const EQUIPMENTS = [
+  'Barbell',
+  'Dumbbell',
+  'Cable',
+  'Machine',
+  'Smith Machine',
+  'Bodyweight',
+  'Kettlebell',
+  'EZ-Bar',
+  'Trap Bar',
+  'Resistance Band',
+  'Other',
+];
 
 const schema = z.object({
   name: z.string().min(2, 'Enter exercise name'),

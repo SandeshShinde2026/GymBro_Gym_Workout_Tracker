@@ -20,9 +20,22 @@ import { useTheme } from '@/theme/ThemeProvider';
 import type { Exercise } from '@/types/models';
 import { hapticLight, hapticSuccess } from '@/utils/haptics';
 
-const CATEGORIES = ['All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
+const CATEGORIES = ['All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full Body'];
 const CREATE_CATEGORIES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full Body'];
-const EQUIPMENTS = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Other'];
+const EQUIPMENTS = [
+  'Barbell',
+  'Dumbbell',
+  'Cable',
+  'Machine',
+  'Smith Machine',
+  'Bodyweight',
+  'Kettlebell',
+  'EZ-Bar',
+  'Trap Bar',
+  'Resistance Band',
+  'Other',
+];
+const FILTER_EQUIPMENTS = ['All', ...EQUIPMENTS];
 
 export function ExercisePickerModal({
   visible,
@@ -40,6 +53,7 @@ export function ExercisePickerModal({
   const { colors, isDark, radius, spacing } = useTheme();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string>('All');
+  const [equipment, setEquipment] = useState<string>('All');
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
 
@@ -63,6 +77,7 @@ export function ExercisePickerModal({
       setIsCreating(false);
       setSelectedExercises([]);
       setSearch('');
+      setEquipment('All');
       return;
     }
     if (isCreating) return;
@@ -72,6 +87,7 @@ export function ExercisePickerModal({
         userId,
         search,
         category: category === 'All' ? null : category,
+        equipment: equipment === 'All' ? null : equipment,
       })
       .then((list) => {
         if (active) setExercises(list);
@@ -79,7 +95,7 @@ export function ExercisePickerModal({
     return () => {
       active = false;
     };
-  }, [visible, isCreating, userId, search, category]);
+  }, [visible, isCreating, userId, search, category, equipment]);
 
   const toggleExercise = (exercise: Exercise) => {
     void hapticLight();
@@ -134,7 +150,8 @@ export function ExercisePickerModal({
       setSelectedExercises((prev) => [...prev, created]);
       setIsCreating(false);
       setSearch('');
-      setCategory(CREATE_CATEGORIES.includes(customCategory) && customCategory !== 'Full Body' ? customCategory : 'All');
+      setCategory(CREATE_CATEGORIES.includes(customCategory) ? customCategory : 'All');
+      setEquipment('All');
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : 'Unable to save exercise');
     } finally {
@@ -310,7 +327,7 @@ export function ExercisePickerModal({
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
-                  placeholder="Search exercises or muscle..."
+                  placeholder="Search exercises, muscle, or gear..."
                   placeholderTextColor={colors.textTertiary}
                   style={{ flex: 1, color: colors.textPrimary, fontSize: 15 }}
                 />
@@ -344,6 +361,37 @@ export function ExercisePickerModal({
                         color={selected ? colors.onAccent : colors.textSecondary}
                       >
                         {item}
+                      </ThemedText>
+                      </Pressable>
+                    );
+                  }}
+                />
+
+              <FlatList
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={FILTER_EQUIPMENTS}
+                keyExtractor={(item) => item}
+                contentContainerStyle={{ gap: 6 }}
+                renderItem={({ item }) => {
+                  const selected = equipment === item;
+                  return (
+                    <Pressable
+                      onPress={() => setEquipment(item)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 5,
+                        borderRadius: radius.pill,
+                        backgroundColor: selected ? colors.accentSoft : colors.surface,
+                        borderWidth: 1,
+                        borderColor: selected ? colors.accent : 'transparent',
+                      }}
+                    >
+                      <ThemedText
+                        variant="caption"
+                        color={selected ? colors.accent : colors.textSecondary}
+                      >
+                        {item === 'All' ? 'All Gear' : item}
                       </ThemedText>
                     </Pressable>
                   );

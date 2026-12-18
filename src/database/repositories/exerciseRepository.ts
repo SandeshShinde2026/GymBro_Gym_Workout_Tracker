@@ -60,9 +60,11 @@ export const exerciseRepository = {
     const args: (string | number)[] = [params.userId];
 
     if (params.search?.trim()) {
-      conditions.push('(LOWER(name) LIKE ? OR LOWER(primary_muscle_group) LIKE ?)');
+      conditions.push(
+        '(LOWER(name) LIKE ? OR LOWER(primary_muscle_group) LIKE ? OR LOWER(secondary_muscle_groups) LIKE ? OR LOWER(equipment) LIKE ? OR LOWER(category) LIKE ?)'
+      );
       const term = `%${params.search.trim().toLowerCase()}%`;
-      args.push(term, term);
+      args.push(term, term, term, term, term);
     }
 
     if (params.category) {

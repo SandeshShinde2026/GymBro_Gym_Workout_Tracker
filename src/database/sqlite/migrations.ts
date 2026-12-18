@@ -1,7 +1,32 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { SEEDED_EXERCISES } from '@/database/seeds/exercises';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
+
+async function seedBuiltInExercises(db: SQLiteDatabase): Promise<void> {
+  const now = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    for (const ex of SEEDED_EXERCISES) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO exercises (
+          id, user_id, name, primary_muscle_group, secondary_muscle_groups,
+          equipment, category, instructions, media_url, is_custom, created_at, updated_at, deleted_at
+        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?, NULL)`,
+        [
+          ex.id,
+          ex.name,
+          ex.primaryMuscleGroup,
+          JSON.stringify(ex.secondaryMuscleGroups),
+          ex.equipment,
+          ex.category,
+          ex.instructions,
+          now,
+          now,
+        ]
+      );
+    }
+  });
+}
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
@@ -176,29 +201,6 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
       );
     `);
 
-    const now = new Date().toISOString();
-    await db.withTransactionAsync(async () => {
-      for (const ex of SEEDED_EXERCISES) {
-        await db.runAsync(
-          `INSERT OR IGNORE INTO exercises (
-            id, user_id, name, primary_muscle_group, secondary_muscle_groups,
-            equipment, category, instructions, media_url, is_custom, created_at, updated_at, deleted_at
-          ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?, NULL)`,
-          [
-            ex.id,
-            ex.name,
-            ex.primaryMuscleGroup,
-            JSON.stringify(ex.secondaryMuscleGroups),
-            ex.equipment,
-            ex.category,
-            ex.instructions,
-            now,
-            now,
-          ]
-        );
-      }
-    });
-
     await db.execAsync(`PRAGMA user_version = 1;`);
   }
 
@@ -228,6 +230,15 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_wpe_day ON weekly_plan_exercises(weekly_plan_day_id);
     `);
 
+    await db.execAsync(`PRAGMA user_version = 2;`);
+  }
+
+  if (currentVersion < 3) {
+    await db.execAsync(`
+      CREATE INDEX IF NOT EXISTS idx_exercises_category ON exercises(category);
+      CREATE INDEX IF NOT EXISTS idx_exercises_equipment ON exercises(equipment);
+    `);
+    await seedBuiltInExercises(db);
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }
 }

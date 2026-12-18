@@ -8,13 +8,28 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Exercise } from '@/types/models';
 
-const CATEGORIES = ['All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
+const CATEGORIES = ['All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full Body'];
+const EQUIPMENTS = [
+  'All',
+  'Barbell',
+  'Dumbbell',
+  'Cable',
+  'Machine',
+  'Smith Machine',
+  'Bodyweight',
+  'Kettlebell',
+  'EZ-Bar',
+  'Trap Bar',
+  'Resistance Band',
+  'Other',
+];
 
 export default function ExercisesTabScreen() {
   const { colors, radius, spacing } = useTheme();
   const user = useAuthStore((s) => s.user);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
+  const [equipment, setEquipment] = useState('All');
   const [customOnly, setCustomOnly] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>([]);
 
@@ -24,10 +39,11 @@ export default function ExercisesTabScreen() {
       userId: user.id,
       search,
       category: category === 'All' ? null : category,
+      equipment: equipment === 'All' ? null : equipment,
       customOnly,
     });
     setExercises(rows);
-  }, [user, search, category, customOnly]);
+  }, [user, search, category, equipment, customOnly]);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +78,7 @@ export default function ExercisesTabScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search exercises or muscle group..."
+            placeholder="Search exercises, muscle, or equipment..."
             placeholderTextColor={colors.textTertiary}
             style={{ flex: 1, color: colors.textPrimary, fontSize: 15 }}
           />
@@ -116,6 +132,37 @@ export default function ExercisesTabScreen() {
                   color={selected ? colors.onAccent : colors.textSecondary}
                 >
                   {item}
+                </ThemedText>
+              </Pressable>
+            );
+          }}
+        />
+
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={EQUIPMENTS}
+          keyExtractor={(i) => i}
+          contentContainerStyle={{ gap: 6, paddingBottom: 4 }}
+          renderItem={({ item }) => {
+            const selected = equipment === item;
+            return (
+              <Pressable
+                onPress={() => setEquipment(item)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 5,
+                  borderRadius: radius.pill,
+                  backgroundColor: selected ? colors.accentSoft : colors.surface,
+                  borderWidth: 1,
+                  borderColor: selected ? colors.accent : 'transparent',
+                }}
+              >
+                <ThemedText
+                  variant="caption"
+                  color={selected ? colors.accent : colors.textSecondary}
+                >
+                  {item === 'All' ? 'All Gear' : item}
                 </ThemedText>
               </Pressable>
             );
