@@ -2,33 +2,51 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { GymBroLogo } from '@/components/GymBroLogo';
 import { LogWorkoutSheet } from '@/components/LogWorkoutSheet';
-import { Badge, Button, Card, Divider, ScreenContainer, ThemedText } from '@/components/ui';
+import { WorkoutHeroBackground } from '@/components/WorkoutHeroBackground';
+import { StrengthSparkline } from '@/components/charts/StrengthSparkline';
+import type { ChartPoint } from '@/components/charts/ProgressionChart';
+import { Card, Divider, ScreenContainer, ThemedText } from '@/components/ui';
 import { workoutRepository } from '@/database/repositories/workoutRepository';
 import { syncService } from '@/services/syncService';
-import { calculateSessionVolume, countCompletedSets } from '@/services/volumeService';
+import { countCompletedSets } from '@/services/volumeService';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSyncStore } from '@/store/useSyncStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import type { PersonalRecordWithExercise, WorkoutSessionWithDetails } from '@/types/models';
+import type {
+  PersonalRecordWithExercise,
+  WeeklyPlanDayWithExercises,
+  WorkoutSessionWithDetails,
+} from '@/types/models';
 import { getLocalDateISO, WEEKDAY_NAMES } from '@/utils/dates';
+import { hapticLight } from '@/utils/haptics';
 import { formatVolume, formatWeight } from '@/utils/units';
 
-const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const SHORT_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-function formatHeaderDate(isoDate: string): string {
+function formatEyebrowDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   return new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     weekday: 'long',
-    month: 'short',
     day: 'numeric',
-  }).format(dt);
+    month: 'short',
+  })
+    .format(dt)
+    .toUpperCase();
+}
+
+function getGreetingWord(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 export default function HomeDashboardScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const user = useAuthStore((s) => s.user);
   const syncStatus = useSyncStore((s) => s.status);
 
@@ -43,6 +61,12 @@ export default function HomeDashboardScreen() {
     weeklyWorkouts: number;
     weeklyVolumeKg: number;
     weeklyCompletedSets: number;
+    monthlyWorkouts: number;
+    monthlyPRCount: number;
+    weekPlanDays: WeeklyPlanDayWithExercises[];
+    todayPlan: WeeklyPlanDayWithExercises | null;
+    strengthPoints: ChartPoint[];
+    strengthDeltaPct: number;
     recentPRs: PersonalRecordWithExercise[];
   } | null>(null);
 
@@ -81,66 +105,100 @@ export default function HomeDashboardScreen() {
   const unit = user.preferredUnit;
   const activeDateSet = new Set(stats?.weeklyActiveDates ?? []);
   const showOfflineDot = syncStatus === 'offline' || syncStatus === 'error';
+  const firstName = (user.displayName || 'Athlete').trim().split(/\s+/)[0];
+  const greetingWord = getGreetingWord();
+
+  const todayPlan = stats?.todayPlan ?? null;
+  const hasPlannedWorkout = Boolean(
+    todayPlan && !todayPlan.isRestDay && todayPlan.exercises.length > 0
+  );
+  const plannedExerciseCount = todayPlan?.exercises.length ?? 0;
+  const plannedEstSets = plannedExerciseCount * 3;
+  const plannedEstMins = Math.max(25, plannedExerciseCount * 10);
+
+  const handlePrimaryHeroPress = () => {
+    void hapticLight();
+    if (inProgress) {
+      router.push({
+        pathname: '/workout/active',
+        params: { sessionId: inProgress.id },
+      });
+      return;
+    }
+    if (hasPlannedWorkout && todayPlan) {
+      router.push({
+        pathname: '/workout/active',
+        params: {
+          weeklyPlanDayId: todayPlan.id,
+          name: todayPlan.dayName || `${WEEKDAY_NAMES[todayPlan.dayOfWeek]} Workout`,
+          date: todayISO,
+        },
+      });
+      return;
+    }
+    setLogSheetVisible(true);
+  };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer ambientVariant="home">
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.accentText}
+            onRefresh={onRefresh}
+          />
+        }
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
-          paddingTop: spacing.md,
-          paddingBottom: spacing.xxxl,
-          gap: spacing.xl,
+          paddingTop: spacing.sm,
+          paddingBottom: 110,
+          gap: spacing.lg,
         }}
       >
-        {/* Header A: Plain Borderless Date + Profile Icon */}
+        {/* Top Brand Bar + Avatar */}
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            minHeight: 36,
           }}
         >
-          <Pressable
-            onPress={() => router.push('/(tabs)/history')}
-            accessibilityLabel="Open workout calendar"
-            style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, paddingVertical: 4 })}
-          >
-            <ThemedText
-              style={{
-                fontSize: 18,
-                fontWeight: '600',
-                letterSpacing: -0.3,
-                color: colors.textPrimary,
-              }}
-            >
-              {formatHeaderDate(todayISO)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <GymBroLogo size={28} />
+            <ThemedText variant="title2" style={{ letterSpacing: -0.4 }}>
+              Gym<ThemedText variant="title2" color={colors.accentText}>Bro</ThemedText>
             </ThemedText>
-          </Pressable>
+          </View>
 
           <Pressable
             onPress={() => router.push('/profile')}
             accessibilityLabel="Profile and settings"
             style={({ pressed }) => ({
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: pressed ? 0.65 : 1,
+              opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Ionicons name="person-circle-outline" size={28} color={colors.textSecondary} />
+            <ThemedText variant="subheadline" color={colors.textPrimary}>
+              {(firstName[0] ?? 'A').toUpperCase()}
+            </ThemedText>
             {showOfflineDot ? (
               <View
                 style={{
                   position: 'absolute',
-                  top: 3,
-                  right: 3,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
+                  top: 0,
+                  right: 0,
+                  width: 9,
+                  height: 9,
+                  borderRadius: 4.5,
                   backgroundColor: colors.warning,
                   borderWidth: 1.5,
                   borderColor: colors.background,
@@ -150,241 +208,393 @@ export default function HomeDashboardScreen() {
           </Pressable>
         </View>
 
-        {/* Solo Primary CTA */}
-        {inProgress ? (
-          <Card
-            elevated
-            style={{
-              backgroundColor: colors.accent,
-              gap: spacing.md,
-            }}
+        {/* Eyebrow Date + Greeting */}
+        <View style={{ gap: 2 }}>
+          <ThemedText
+            variant="caption"
+            color={colors.textSecondary}
+            style={{ letterSpacing: 0.7 }}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ gap: 2 }}>
-                <ThemedText variant="micro" color="rgba(255,255,255,0.8)">
-                  UNSAVED WORKOUT DRAFT
-                </ThemedText>
-                <ThemedText variant="title2" color="#FFFFFF">
-                  {inProgress.workoutName}
-                </ThemedText>
-              </View>
-              <Ionicons name="create-outline" size={22} color="#FFFFFF" />
-            </View>
-            <Button
-              title="Continue Logging"
-              variant="secondary"
-              onPress={() =>
-                router.push({
-                  pathname: '/workout/active',
-                  params: { sessionId: inProgress.id },
-                })
-              }
-            />
-          </Card>
-        ) : (
-          <Button
-            title="Log Workout"
-            size="lg"
-            icon={<Ionicons name="add" size={20} color={colors.onAccent} />}
-            onPress={() => setLogSheetVisible(true)}
-          />
-        )}
+            {formatEyebrowDate(todayISO)}
+          </ThemedText>
+          <ThemedText variant="largeTitle">
+            {greetingWord},{' '}
+            <ThemedText variant="largeTitle" color={colors.accentText}>
+              {firstName}
+            </ThemedText>
+          </ThemedText>
+        </View>
 
-        {/* This Week: Clean Single-Surface Card with Divider-Separated KPIs */}
-        <Card style={{ gap: spacing.lg }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <ThemedText variant="headline">This Week</ThemedText>
-              <Pressable onPress={() => router.push('/weekly-plan')}>
-                <ThemedText variant="caption" color={colors.accent}>
-                  Weekly Plan ›
+        {/* 7-Day Week Strip */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+          {(stats?.weekDates ?? []).map((date, idx) => {
+            const trained = activeDateSet.has(date);
+            const isToday = date === todayISO;
+            const planDay = stats?.weekPlanDays?.[idx];
+            const isScheduled = Boolean(
+              planDay && !planDay.isRestDay && planDay.exercises.length > 0
+            );
+
+            return (
+              <Pressable
+                key={date}
+                onPress={() => {
+                  void hapticLight();
+                  router.push('/weekly-plan');
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: 10,
+                  borderRadius: radius.md,
+                  alignItems: 'center',
+                  gap: 4,
+                  backgroundColor: isToday ? 'rgba(7, 91, 255, 0.16)' : colors.surface,
+                  borderWidth: isToday ? 1.5 : 1,
+                  borderColor: isToday ? colors.accent : colors.border,
+                }}
+              >
+                <ThemedText
+                  variant="micro"
+                  color={isToday ? colors.textPrimary : colors.textSecondary}
+                >
+                  {SHORT_WEEKDAYS[idx]}
+                </ThemedText>
+                <ThemedText
+                  variant="bodyMedium"
+                  color={colors.textPrimary}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {Number(date.slice(8))}
+                </ThemedText>
+                <View style={{ height: 14, justifyContent: 'center', alignItems: 'center' }}>
+                  {trained ? (
+                    <Ionicons name="checkmark" size={14} color={colors.success} />
+                  ) : isToday || isScheduled ? (
+                    <View
+                      style={{
+                        width: 5,
+                        height: 5,
+                        borderRadius: 2.5,
+                        backgroundColor: colors.accentText,
+                      }}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 4,
+                        height: 4,
+                        borderRadius: 2,
+                        backgroundColor: colors.textTertiary,
+                        opacity: 0.45,
+                      }}
+                    />
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Hero Section Headline */}
+        <View style={{ gap: 2 }}>
+          <ThemedText variant="title1">Ready to get stronger?</ThemedText>
+          <ThemedText variant="subheadline" color={colors.textSecondary}>
+            Consistency beats intensity.
+          </ThemedText>
+        </View>
+
+        {/* Today's Workout Hero Card with Dumbbell Artwork */}
+        <WorkoutHeroBackground>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="calendar-outline" size={14} color={colors.cyan} />
+            <ThemedText
+              variant="micro"
+              color={colors.cyan}
+              style={{ letterSpacing: 0.8 }}
+            >
+              {inProgress
+                ? 'ACTIVE WORKOUT'
+                : todayPlan?.isRestDay
+                  ? 'REST DAY'
+                  : "TODAY'S WORKOUT"}
+            </ThemedText>
+          </View>
+
+          <ThemedText variant="largeTitle" color="#FFFFFF" style={{ maxWidth: '72%' }}>
+            {inProgress
+              ? inProgress.workoutName
+              : hasPlannedWorkout && todayPlan
+                ? todayPlan.dayName || `${WEEKDAY_NAMES[todayPlan.dayOfWeek]} Workout`
+                : todayPlan?.isRestDay
+                  ? todayPlan.dayName || 'Recovery Day'
+                  : 'Custom Workout'}
+          </ThemedText>
+
+          <ThemedText variant="subheadline" color="rgba(245, 247, 250, 0.78)">
+            {inProgress
+              ? `${inProgress.exercises.length} exercises · ${countCompletedSets(inProgress)} sets logged`
+              : hasPlannedWorkout
+                ? `${plannedExerciseCount} exercises · ${plannedEstSets} sets · ~${plannedEstMins} min`
+                : todayPlan?.isRestDay
+                  ? 'Scheduled rest day · Log anytime if training'
+                  : 'Pick a saved day or log any workout'}
+          </ThemedText>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 }}>
+            <Pressable
+              onPress={handlePrimaryHeroPress}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: '#1E6BFF',
+                paddingHorizontal: 18,
+                paddingVertical: 11,
+                borderRadius: radius.md,
+                opacity: pressed ? 0.85 : 1,
+                shadowColor: '#075BFF',
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.45,
+                shadowRadius: 12,
+                elevation: 5,
+              })}
+            >
+              <Ionicons
+                name={inProgress || hasPlannedWorkout ? 'play' : 'add'}
+                size={16}
+                color="#FFFFFF"
+              />
+              <ThemedText variant="headline" color="#FFFFFF">
+                {inProgress
+                  ? 'Resume workout'
+                  : hasPlannedWorkout
+                    ? 'Start workout'
+                    : 'Log workout'}
+              </ThemedText>
+            </Pressable>
+
+            {hasPlannedWorkout && !inProgress ? (
+              <Pressable
+                onPress={() => {
+                  void hapticLight();
+                  setLogSheetVisible(true);
+                }}
+                style={({ pressed }) => ({
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderRadius: radius.md,
+                  backgroundColor: 'rgba(8, 10, 13, 0.55)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.16)',
+                  opacity: pressed ? 0.75 : 1,
+                })}
+              >
+                <ThemedText variant="caption" color="#F5F7FA">
+                  Switch
                 </ThemedText>
               </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="flame" size={16} color={colors.warning} />
-              <ThemedText
-                variant="subheadline"
-                color={colors.textSecondary}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {stats?.streak ?? 0} day streak
-              </ThemedText>
-            </View>
+            ) : null}
           </View>
+        </WorkoutHeroBackground>
 
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {(stats?.weekDates ?? []).map((date, idx) => {
-              const trained = activeDateSet.has(date);
-              const isToday = date === todayISO;
-              return (
-                <View key={date} style={{ alignItems: 'center', gap: 6 }}>
-                  <ThemedText variant="micro" color={colors.textSecondary}>
-                    {WEEKDAY_LETTERS[idx]}
-                  </ThemedText>
-                  <View
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 17,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: trained
-                        ? colors.success
-                        : isToday
-                          ? colors.accentSoft
-                          : 'transparent',
-                      borderWidth: isToday && !trained ? 1.5 : StyleSheet.hairlineWidth,
-                      borderColor: isToday || trained ? (trained ? colors.success : colors.accent) : colors.divider,
-                    }}
-                  >
-                    {trained ? (
-                      <Ionicons name="checkmark" size={17} color="#FFFFFF" />
-                    ) : (
-                      <ThemedText
-                        variant="caption"
-                        color={isToday ? colors.accent : colors.textSecondary}
-                        style={{ fontVariant: ['tabular-nums'] }}
-                      >
-                        {date.slice(8)}
-                      </ThemedText>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-
-          <Divider />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-              <ThemedText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
-                {stats?.weeklyWorkouts ?? 0}
+        {/* 3-Column Quick Stats Row */}
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Card
+            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            onPress={() => router.push('/(tabs)/history')}
+          >
+            <Ionicons name="barbell-outline" size={20} color={colors.accentText} />
+            <View style={{ gap: 2 }}>
+              <ThemedText variant="title1" style={{ fontVariant: ['tabular-nums'] }}>
+                {stats?.monthlyWorkouts ?? 0}
               </ThemedText>
               <ThemedText variant="caption" color={colors.textSecondary}>
-                Workouts
+                Workouts this month
               </ThemedText>
             </View>
+          </Card>
 
-            <View style={{ width: StyleSheet.hairlineWidth, height: 28, backgroundColor: colors.divider }} />
-
-            <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-              <ThemedText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
+          <Card
+            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            onPress={() => router.push('/(tabs)/progress')}
+          >
+            <Ionicons name="layers-outline" size={20} color={colors.accentText} />
+            <View style={{ gap: 2 }}>
+              <ThemedText
+                variant="title1"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
                 {formatVolume(stats?.weeklyVolumeKg ?? 0, unit)}
               </ThemedText>
               <ThemedText variant="caption" color={colors.textSecondary}>
-                Volume
+                Volume this week
               </ThemedText>
             </View>
+          </Card>
 
-            <View style={{ width: StyleSheet.hairlineWidth, height: 28, backgroundColor: colors.divider }} />
-
-            <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-              <ThemedText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
-                {stats?.weeklyCompletedSets ?? 0}
+          <Card
+            style={{ flex: 1, padding: spacing.md, gap: 8 }}
+            onPress={() => router.push('/(tabs)/progress')}
+          >
+            <Ionicons name="trophy-outline" size={20} color={colors.accentText} />
+            <View style={{ gap: 2 }}>
+              <ThemedText variant="title1" style={{ fontVariant: ['tabular-nums'] }}>
+                {stats?.monthlyPRCount ?? 0}
               </ThemedText>
               <ThemedText variant="caption" color={colors.textSecondary}>
-                Sets
+                New PRs
               </ThemedText>
             </View>
-          </View>
-        </Card>
-
-        {/* Today's Workouts */}
-        <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <ThemedText variant="headline">Today's Workouts</ThemedText>
-            <Pressable onPress={() => router.push('/(tabs)/history')}>
-              <ThemedText variant="subheadline" color={colors.accent}>
-                History
-              </ThemedText>
-            </Pressable>
-          </View>
-
-          {stats && stats.todaySessions.length > 0 ? (
-            stats.todaySessions.map((sess) => (
-              <Card
-                key={sess.id}
-                onPress={() =>
-                  router.push(
-                    sess.status === 'in_progress'
-                      ? { pathname: '/workout/active', params: { sessionId: sess.id } }
-                      : { pathname: '/workout/[id]', params: { id: sess.id } }
-                  )
-                }
-                style={{ gap: 6 }}
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <ThemedText variant="headline">{sess.workoutName}</ThemedText>
-                  <Badge
-                    label={sess.status === 'completed' ? 'Saved' : 'Draft'}
-                    tone={sess.status === 'completed' ? 'success' : 'accent'}
-                  />
-                </View>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  {sess.exercises.length} exercises · {countCompletedSets(sess)} sets ·{' '}
-                  {formatVolume(calculateSessionVolume(sess), unit)}
-                </ThemedText>
-              </Card>
-            ))
-          ) : (
-            <View style={{ paddingVertical: spacing.md }}>
-              <ThemedText variant="subheadline" color={colors.textSecondary}>
-                No sessions logged yet today.
-              </ThemedText>
-            </View>
-          )}
+          </Card>
         </View>
 
         {/* Recent Personal Records */}
         <View style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <ThemedText variant="headline">Recent Personal Records</ThemedText>
-            <Pressable onPress={() => router.push('/(tabs)/progress')}>
-              <ThemedText variant="subheadline" color={colors.accent}>
-                All PRs
+            <ThemedText variant="title2">Recent personal records</ThemedText>
+            <Pressable
+              onPress={() => router.push('/(tabs)/progress')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <ThemedText variant="subheadline" color={colors.accentText}>
+                See all
               </ThemedText>
+              <Ionicons name="arrow-forward" size={14} color={colors.accentText} />
             </Pressable>
           </View>
 
           {stats && stats.recentPRs.length > 0 ? (
-            <Card style={{ gap: spacing.md }}>
-              {stats.recentPRs.map((pr) => (
-                <Pressable
-                  key={pr.id}
-                  onPress={() =>
-                    router.push({ pathname: '/exercises/[id]', params: { id: pr.exerciseId } })
-                  }
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-                >
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <ThemedText variant="bodyMedium">{pr.exerciseName}</ThemedText>
-                    <ThemedText variant="caption" color={colors.textSecondary}>
-                      {pr.recordType.replace('_', ' ').toUpperCase()} · {pr.achievedAt.slice(0, 10)}
-                    </ThemedText>
-                  </View>
-                  <Badge
-                    label={
-                      pr.recordType === 'max_reps'
-                        ? `${pr.value} reps`
-                        : pr.recordType === 'best_volume'
-                          ? formatVolume(pr.value, unit)
-                          : formatWeight(pr.value, unit)
+            <Card style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}>
+              {stats.recentPRs.slice(0, 3).map((pr, index) => (
+                <React.Fragment key={pr.id}>
+                  {index > 0 ? <Divider style={{ marginVertical: 4 }} /> : null}
+                  <Pressable
+                    onPress={() =>
+                      router.push({ pathname: '/exercises/[id]', params: { id: pr.exerciseId } })
                     }
-                    tone="success"
-                  />
-                </Pressable>
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 10,
+                      gap: 10,
+                      opacity: pressed ? 0.75 : 1,
+                    })}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                      <View
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: radius.sm,
+                          backgroundColor: colors.surfaceElevated,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="barbell" size={18} color={colors.textSecondary} />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <ThemedText variant="bodyMedium" numberOfLines={1}>
+                          {pr.exerciseName}
+                        </ThemedText>
+                        <ThemedText variant="caption" color={colors.textSecondary}>
+                          {pr.weight > 0
+                            ? `${formatWeight(pr.weight, unit)} × ${pr.reps} reps`
+                            : `${pr.reps} reps`}
+                        </ThemedText>
+                      </View>
+                    </View>
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: colors.accentSoft,
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          borderRadius: radius.pill,
+                        }}
+                      >
+                        <Ionicons name="trending-up" size={12} color={colors.accentText} />
+                        <ThemedText variant="micro" color={colors.accentText}>
+                          New PR
+                        </ThemedText>
+                      </View>
+                      <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                    </View>
+                  </Pressable>
+                </React.Fragment>
               ))}
             </Card>
           ) : (
-            <View style={{ paddingVertical: spacing.md }}>
+            <Card>
               <ThemedText variant="subheadline" color={colors.textSecondary}>
                 Complete working sets to unlock automatic personal records.
               </ThemedText>
-            </View>
+            </Card>
           )}
         </View>
+
+        {/* Your Progress Sparkline Card */}
+        <Card
+          onPress={() => router.push('/(tabs)/progress')}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <View style={{ gap: 6, maxWidth: '46%' }}>
+            <ThemedText variant="headline">Your progress</ThemedText>
+            <ThemedText variant="caption" color={colors.textSecondary}>
+              Estimated strength
+            </ThemedText>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                gap: 4,
+                backgroundColor: colors.accentSoft,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: radius.pill,
+                marginTop: 4,
+              }}
+            >
+              <Ionicons
+                name={stats && stats.strengthDeltaPct < 0 ? 'trending-down' : 'trending-up'}
+                size={13}
+                color={colors.cyan}
+              />
+              <ThemedText variant="subheadline" color={colors.accentText}>
+                {stats
+                  ? `${stats.strengthDeltaPct > 0 ? '+' : ''}${stats.strengthDeltaPct}%`
+                  : '0%'}
+              </ThemedText>
+            </View>
+          </View>
+
+          <View style={{ flex: 1 }}>
+            {stats && stats.strengthPoints.length > 0 ? (
+              <StrengthSparkline data={stats.strengthPoints} height={86} />
+            ) : (
+              <View style={{ height: 86, alignItems: 'flex-end', justifyContent: 'center' }}>
+                <ThemedText variant="caption" color={colors.textTertiary}>
+                  Log workouts to chart
+                </ThemedText>
+              </View>
+            )}
+          </View>
+        </Card>
       </ScrollView>
 
       <LogWorkoutSheet

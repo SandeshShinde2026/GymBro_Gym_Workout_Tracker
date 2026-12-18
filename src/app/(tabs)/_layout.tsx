@@ -10,11 +10,12 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.accentText,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.divider,
+          borderTopWidth: 1,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -30,7 +31,7 @@ export default function TabsLayout() {
             <Ionicons
               name="home-outline"
               size={size}
-              color={focused ? colors.accent : colors.textSecondary}
+              color={focused ? colors.accentText : colors.textSecondary}
             />
           ),
         }}
@@ -43,7 +44,7 @@ export default function TabsLayout() {
             <Ionicons
               name="barbell-outline"
               size={size}
-              color={focused ? colors.accent : colors.textSecondary}
+              color={focused ? colors.accentText : colors.textSecondary}
             />
           ),
         }}
@@ -56,7 +57,7 @@ export default function TabsLayout() {
             <Ionicons
               name="calendar-outline"
               size={size}
-              color={focused ? colors.accent : colors.textSecondary}
+              color={focused ? colors.accentText : colors.textSecondary}
             />
           ),
         }}
@@ -69,7 +70,7 @@ export default function TabsLayout() {
             <Ionicons
               name="trending-up-outline"
               size={size}
-              color={focused ? colors.accent : colors.textSecondary}
+              color={focused ? colors.accentText : colors.textSecondary}
             />
           ),
         }}
@@ -82,7 +83,7 @@ export default function TabsLayout() {
             <Ionicons
               name="people-outline"
               size={size}
-              color={focused ? colors.accent : colors.textSecondary}
+              color={focused ? colors.accentText : colors.textSecondary}
             />
           ),
         }}

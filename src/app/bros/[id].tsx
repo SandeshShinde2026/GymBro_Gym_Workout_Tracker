@@ -161,7 +161,7 @@ export default function BroHeadToHeadScreen() {
   const selectedBattle = data?.exerciseBattles.find((b) => b.exerciseId === selectedExerciseId);
 
   return (
-    <ScreenContainer>
+    <ScreenContainer ambientVariant="home">
       {/* Top Nav Bar */}
       <View
         style={{

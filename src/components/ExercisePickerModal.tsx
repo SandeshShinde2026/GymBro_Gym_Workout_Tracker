@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AmbientGradientBackground } from '@/components/AmbientGradientBackground';
 import { Badge, Button, Input, ThemedText } from '@/components/ui';
 import { exerciseRepository } from '@/database/repositories/exerciseRepository';
 import { syncService } from '@/services/syncService';
@@ -161,7 +162,9 @@ export function ExercisePickerModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <AmbientGradientBackground variant="minimal" />
+        <SafeAreaView style={{ flex: 1 }}>
         <View
           style={{
             flexDirection: 'row',
@@ -554,7 +557,8 @@ export function ExercisePickerModal({
             ) : null}
           </>
         )}
-      </SafeAreaView>
+        </SafeAreaView>
+      </View>
     </Modal>
   );
 }

@@ -2,10 +2,13 @@ import { getDatabase } from '@/database/sqlite/client';
 import { mapExerciseRow } from '@/database/repositories/exerciseRepository';
 import { prRepository } from '@/database/repositories/prRepository';
 import { syncQueueRepository } from '@/database/repositories/syncQueueRepository';
+import { weeklyPlanRepository } from '@/database/repositories/weeklyPlanRepository';
+import { calculateEstimated1RM } from '@/services/prService';
 import { calculateSessionVolume, countCompletedSets } from '@/services/volumeService';
 import type {
   PRChange,
   SetType,
+  WeeklyPlanDayWithExercises,
   WorkoutExerciseWithDetails,
   WorkoutSession,
   WorkoutSessionWithDetails,
@@ -13,9 +16,11 @@ import type {
   WorkoutStatus,
 } from '@/types/models';
 import {
+  addDaysToISODate,
   calculateWorkoutStreak,
   getLocalDateISO,
   getWeekDatesISO,
+  getWeekdayIndexMondayZero,
   nowUTCISO,
 } from '@/utils/dates';
 import { generateUUID } from '@/utils/uuid';
@@ -1017,6 +1022,79 @@ export const workoutRepository = {
 
     const recentPRs = await prRepository.listRecentWithExercise(userId, 5);
 
+    const monthStart = `${todayISO.slice(0, 7)}-01`;
+    const monthlyRow = await db.getFirstAsync<{ cnt: number }>(
+      `SELECT COUNT(*) AS cnt FROM workout_sessions
+       WHERE user_id = ? AND workout_date >= ? AND workout_date <= ?
+         AND status = 'completed' AND deleted_at IS NULL`,
+      [userId, monthStart, todayISO]
+    );
+    const monthlyWorkouts = monthlyRow?.cnt ?? 0;
+
+    const thirtyDaysAgoISO = addDaysToISODate(todayISO, -29);
+    const monthlyPrRow = await db.getFirstAsync<{ cnt: number }>(
+      `SELECT COUNT(*) AS cnt FROM personal_records
+       WHERE user_id = ? AND substr(achieved_at, 1, 10) >= ?`,
+      [userId, thirtyDaysAgoISO]
+    );
+    const monthlyPRCount = monthlyPrRow?.cnt ?? 0;
+
+    const weekPlanDays: WeeklyPlanDayWithExercises[] =
+      await weeklyPlanRepository.listWeekWithExercises(userId);
+    const todayWeekday = getWeekdayIndexMondayZero(todayISO);
+    const todayPlan =
+      weekPlanDays.find((d) => d.dayOfWeek === todayWeekday) ?? null;
+
+    // Build Estimated Strength progression sparkline over recent completed sessions
+    const recentSessionRows = await db.getAllAsync<{
+      workout_date: string;
+      weight: number;
+      actual_reps: number;
+    }>(
+      `SELECT sess.workout_date, ws.weight, ws.actual_reps
+       FROM workout_sets ws
+       JOIN workout_exercises we ON we.id = ws.workout_exercise_id
+       JOIN workout_sessions sess ON sess.id = we.workout_session_id
+       WHERE sess.user_id = ?
+         AND sess.status = 'completed'
+         AND sess.deleted_at IS NULL
+         AND we.deleted_at IS NULL
+         AND ws.deleted_at IS NULL
+         AND ws.is_completed = 1
+         AND ws.set_type != 'warmup'
+         AND ws.weight > 0
+         AND ws.actual_reps > 0
+         AND sess.workout_date >= ?
+       ORDER BY sess.workout_date ASC`,
+      [userId, addDaysToISODate(todayISO, -89)]
+    );
+
+    const byDateE1RM = new Map<string, number[]>();
+    for (const r of recentSessionRows) {
+      const est = calculateEstimated1RM(r.weight, r.actual_reps);
+      if (est && est > 0) {
+        const list = byDateE1RM.get(r.workout_date) ?? [];
+        list.push(est);
+        byDateE1RM.set(r.workout_date, list);
+      }
+    }
+
+    const strengthPoints = Array.from(byDateE1RM.entries())
+      .map(([date, vals]) => ({
+        date,
+        value: Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10,
+      }))
+      .slice(-10);
+
+    let strengthDeltaPct = 0;
+    if (strengthPoints.length >= 2) {
+      const first = strengthPoints[0].value;
+      const last = strengthPoints[strengthPoints.length - 1].value;
+      if (first > 0) {
+        strengthDeltaPct = Math.round(((last - first) / first) * 1000) / 10;
+      }
+    }
+
     return {
       todaySessions,
       streak,
@@ -1025,6 +1103,12 @@ export const workoutRepository = {
       weeklyWorkouts: weekSessionRows.length,
       weeklyVolumeKg,
       weeklyCompletedSets,
+      monthlyWorkouts,
+      monthlyPRCount,
+      weekPlanDays,
+      todayPlan,
+      strengthPoints,
+      strengthDeltaPct,
       recentPRs,
     };
   },

@@ -1,12 +1,17 @@
 export interface ColorPalette {
   background: string;
   surface: string;
+  surfaceSolid: string;
   surfaceElevated: string;
   textPrimary: string;
   textSecondary: string;
   textTertiary: string;
   accent: string;
+  accentText: string;
   accentSoft: string;
+  cyan: string;
+  deepNavy: string;
+  secondaryBlue: string;
   success: string;
   successSoft: string;
   warning: string;
@@ -15,6 +20,7 @@ export interface ColorPalette {
   dangerSoft: string;
   divider: string;
   border: string;
+  borderActive: string;
   onAccent: string;
   tabBar: string;
 }
@@ -22,12 +28,17 @@ export interface ColorPalette {
 export const lightColors: ColorPalette = {
   background: '#FFFFFF',
   surface: '#F5F5F7',
+  surfaceSolid: '#F5F5F7',
   surfaceElevated: '#FFFFFF',
   textPrimary: '#111111',
   textSecondary: '#777777',
   textTertiary: '#A1A1A6',
-  accent: '#2F6BFF',
+  accent: '#075BFF',
+  accentText: '#075BFF',
   accentSoft: '#EBF1FF',
+  cyan: '#00A3FF',
+  deepNavy: '#06132F',
+  secondaryBlue: '#003B9E',
   success: '#20B978',
   successSoft: '#E7F8F0',
   warning: '#F59E0B',
@@ -36,29 +47,36 @@ export const lightColors: ColorPalette = {
   dangerSoft: '#FEE2E2',
   divider: '#EAEAEA',
   border: '#E2E2E6',
+  borderActive: '#075BFF',
   onAccent: '#FFFFFF',
   tabBar: '#FFFFFF',
 };
 
 export const darkColors: ColorPalette = {
-  background: '#0B0B0D',
-  surface: '#16161A',
-  surfaceElevated: '#1F1F25',
-  textPrimary: '#F5F5F7',
-  textSecondary: '#9A9AA3',
-  textTertiary: '#63636B',
-  accent: '#4D82FF',
-  accentSoft: '#162547',
+  background: '#080A0D',
+  surface: 'rgba(20, 24, 32, 0.86)',
+  surfaceSolid: '#141820',
+  surfaceElevated: '#1A202B',
+  textPrimary: '#F5F7FA',
+  textSecondary: '#9CA3B2',
+  textTertiary: '#646C7C',
+  accent: '#075BFF',
+  accentText: '#3B82F6',
+  accentSoft: 'rgba(7, 91, 255, 0.16)',
+  cyan: '#00A3FF',
+  deepNavy: '#06132F',
+  secondaryBlue: '#003B9E',
   success: '#26C985',
-  successSoft: '#113325',
+  successSoft: 'rgba(38, 201, 133, 0.16)',
   warning: '#FBBF24',
-  warningSoft: '#3A2B0C',
+  warningSoft: 'rgba(251, 191, 36, 0.16)',
   danger: '#F87171',
-  dangerSoft: '#3D1719',
-  divider: '#26262C',
-  border: '#2E2E36',
+  dangerSoft: 'rgba(248, 113, 113, 0.16)',
+  divider: 'rgba(255, 255, 255, 0.08)',
+  border: 'rgba(255, 255, 255, 0.10)',
+  borderActive: 'rgba(7, 91, 255, 0.65)',
   onAccent: '#FFFFFF',
-  tabBar: '#121216',
+  tabBar: '#0B0E14',
 };
 
 export const spacing = {

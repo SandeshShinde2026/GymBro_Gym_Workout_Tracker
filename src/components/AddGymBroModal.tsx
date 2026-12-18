@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AmbientGradientBackground } from '@/components/AmbientGradientBackground';
 import { Badge, Button, ThemedText } from '@/components/ui';
 import { gymBroService } from '@/services/gymBroService';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -104,7 +105,9 @@ export function AddGymBroModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <AmbientGradientBackground variant="minimal" />
+        <SafeAreaView style={{ flex: 1 }}>
         <View
           style={{
             flexDirection: 'row',
@@ -285,7 +288,8 @@ export function AddGymBroModal({
             }}
           />
         )}
-      </SafeAreaView>
+        </SafeAreaView>
+      </View>
     </Modal>
   );
 }

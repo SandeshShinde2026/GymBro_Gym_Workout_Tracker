@@ -17,6 +17,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AmbientGradientBackground } from '@/components/AmbientGradientBackground';
+import type { AmbientVariant } from '@/theme/GradientPresets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/tokens';
 import { hapticLight } from '@/utils/haptics';
@@ -24,12 +26,14 @@ import { hapticLight } from '@/utils/haptics';
 export function ScreenContainer({
   children,
   scroll = false,
+  ambientVariant = 'analytics',
   style,
   contentContainerStyle,
   edges = ['top'],
 }: {
   children: React.ReactNode;
   scroll?: boolean;
+  ambientVariant?: AmbientVariant;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
@@ -38,30 +42,36 @@ export function ScreenContainer({
 
   if (scroll) {
     return (
-      <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.background }, style]}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={[
-              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
-              contentContainerStyle,
-            ]}
+      <View style={[{ flex: 1, backgroundColor: colors.background }, style]}>
+        <AmbientGradientBackground variant={ambientVariant} />
+        <SafeAreaView edges={edges} style={{ flex: 1 }}>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            {children}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={[
+                { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
+                contentContainerStyle,
+              ]}
+            >
+              {children}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.background }, style]}>
-      {children}
-    </SafeAreaView>
+    <View style={[{ flex: 1, backgroundColor: colors.background }, style]}>
+      <AmbientGradientBackground variant={ambientVariant} />
+      <SafeAreaView edges={edges} style={{ flex: 1 }}>
+        {children}
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -98,8 +108,8 @@ export function Card({
     backgroundColor: elevated ? colors.surfaceElevated : colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.divider,
+    borderWidth: 1,
+    borderColor: colors.border,
   };
 
   if (onPress) {
@@ -149,7 +159,7 @@ export function Button({
   const textMap = {
     primary: colors.onAccent,
     secondary: colors.textPrimary,
-    ghost: colors.accent,
+    ghost: colors.accentText,
     danger: '#FFFFFF',
     success: '#FFFFFF',
   };
@@ -176,8 +186,17 @@ export function Button({
           paddingHorizontal: size === 'sm' ? 12 : 18,
           gap: 8,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-          borderWidth: variant === 'secondary' ? StyleSheet.hairlineWidth : 0,
+          borderWidth: variant === 'secondary' ? 1 : 0,
           borderColor: colors.border,
+          ...(variant === 'primary'
+            ? {
+                shadowColor: colors.accent,
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.35,
+                shadowRadius: 12,
+                elevation: 4,
+              }
+            : null),
         },
         style,
       ]}
@@ -266,7 +285,7 @@ export function Badge({
   }[tone];
   const fg = {
     neutral: colors.textSecondary,
-    accent: colors.accent,
+    accent: colors.accentText,
     success: colors.success,
     warning: colors.warning,
     danger: colors.danger,

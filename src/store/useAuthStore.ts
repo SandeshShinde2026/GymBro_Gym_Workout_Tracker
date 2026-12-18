@@ -48,7 +48,7 @@ async function hydrateLocalPreferences(): Promise<void> {
   const parsedNotifs = notifStr ? JSON.parse(notifStr) : undefined;
   usePreferencesStore.getState().hydratePreferences({
     themePreference:
-      themeStr === 'light' || themeStr === 'dark' || themeStr === 'system' ? themeStr : 'system',
+      themeStr === 'light' || themeStr === 'dark' || themeStr === 'system' ? themeStr : 'dark',
     defaultRestSeconds: restStr ? Number(restStr) : 90,
     autoStartRestTimer: autoRestStr ? autoRestStr === 'true' : false,
     notifications: parsedNotifs,

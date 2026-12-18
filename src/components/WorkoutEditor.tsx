@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AmbientGradientBackground } from '@/components/AmbientGradientBackground';
 import { Badge, Button, Card, ConfirmDialog, ThemedText } from '@/components/ui';
 import { ExercisePickerModal } from '@/components/ExercisePickerModal';
 import { RestTimerBanner } from '@/components/RestTimerBanner';
@@ -594,10 +595,12 @@ export function WorkoutEditor({
   if (!session) return null;
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AmbientGradientBackground variant="minimal" />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       {/* Top Bar */}
       <View
         style={{
@@ -903,6 +906,7 @@ export function WorkoutEditor({
         onConfirm={() => void handleAbandon()}
         onCancel={() => setConfirmAbandon(false)}
       />
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }

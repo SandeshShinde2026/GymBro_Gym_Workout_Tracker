@@ -118,7 +118,7 @@ export default function SquadLeaderboardScreen() {
   const activeMetricMeta = METRICS.find((m) => m.key === metric) ?? METRICS[0];
 
   return (
-    <ScreenContainer>
+    <ScreenContainer ambientVariant="workout">
       {/* Top Nav Bar */}
       <View
         style={{

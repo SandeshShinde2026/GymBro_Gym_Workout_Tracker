@@ -16,8 +16,8 @@ export function GymBroLogo({
   framed?: boolean;
 }) {
   const { isDark } = useTheme();
-  const gColor = framed ? '#F7F8FC' : isDark ? '#F7F8FC' : '#111111';
-  const bColor = framed ? '#315EFB' : isDark ? '#4D82FF' : '#2F6BFF';
+  const gColor = framed ? '#F7F8FC' : isDark ? '#F5F7FA' : '#111111';
+  const bColor = framed ? '#075BFF' : isDark ? '#075BFF' : '#075BFF';
 
   return (
     <Svg width={size} height={size} viewBox="0 0 1024 1024" accessibilityLabel="GymBro logo">

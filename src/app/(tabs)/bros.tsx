@@ -130,7 +130,7 @@ export default function GymBrosScreen() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer ambientVariant="home">
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,

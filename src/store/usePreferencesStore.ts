@@ -23,7 +23,7 @@ interface PreferencesState {
 }
 
 export const usePreferencesStore = create<PreferencesState>((set) => ({
-  themePreference: 'system',
+  themePreference: 'dark',
   defaultRestSeconds: 90,
   autoStartRestTimer: false,
   notifications: {

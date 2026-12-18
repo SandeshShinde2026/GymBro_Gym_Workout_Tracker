@@ -65,7 +65,7 @@ export default function WorkoutSummaryScreen() {
   };
 
   return (
-    <ScreenContainer scroll contentContainerStyle={{ gap: spacing.lg, paddingTop: spacing.xl }}>
+    <ScreenContainer scroll ambientVariant="workout" contentContainerStyle={{ gap: spacing.lg, paddingTop: spacing.xl }}>
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <View
           style={{

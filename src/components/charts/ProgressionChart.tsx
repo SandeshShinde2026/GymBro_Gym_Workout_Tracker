@@ -161,8 +161,9 @@ export function ProgressionChart({
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={strokeColor} stopOpacity={0.24} />
-            <Stop offset="100%" stopColor={strokeColor} stopOpacity={0.01} />
+            <Stop offset="0%" stopColor={strokeColor} stopOpacity={0.38} />
+            <Stop offset="65%" stopColor="#06132F" stopOpacity={0.14} />
+            <Stop offset="100%" stopColor="#080A0D" stopOpacity={0} />
           </LinearGradient>
         </Defs>
 
@@ -192,14 +193,25 @@ export function ProgressionChart({
         {chart.areaPath ? <Path d={chart.areaPath} fill="url(#areaGrad)" /> : null}
 
         {chart.coords.length > 1 ? (
-          <Path
-            d={chart.linePath}
-            stroke={strokeColor}
-            strokeWidth={2.5}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <>
+            <Path
+              d={chart.linePath}
+              stroke={strokeColor}
+              strokeWidth={6}
+              strokeOpacity={0.22}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <Path
+              d={chart.linePath}
+              stroke={hasSecondary ? strokeColor : '#38BDF8'}
+              strokeWidth={2.5}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
         ) : null}
 
         {chart.secondCoords.length > 1 ? (
@@ -213,17 +225,35 @@ export function ProgressionChart({
           />
         ) : null}
 
-        {chart.coords.map((pt, idx) => (
-          <Circle
-            key={`p-${pt.date}-${idx}`}
-            cx={pt.x}
-            cy={pt.y}
-            r={chart.coords.length <= 15 ? 4 : 2.5}
-            fill={strokeColor}
-            stroke={colors.background}
-            strokeWidth={1.5}
-          />
-        ))}
+        {chart.coords.map((pt, idx) => {
+          const isTerminal = !hasSecondary && idx === chart.coords.length - 1;
+          if (isTerminal) {
+            return (
+              <React.Fragment key={`p-${pt.date}-${idx}`}>
+                <Circle cx={pt.x} cy={pt.y} r={9} fill="#00A3FF" fillOpacity={0.26} />
+                <Circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={4.5}
+                  fill="#FFFFFF"
+                  stroke="#00A3FF"
+                  strokeWidth={2}
+                />
+              </React.Fragment>
+            );
+          }
+          return (
+            <Circle
+              key={`p-${pt.date}-${idx}`}
+              cx={pt.x}
+              cy={pt.y}
+              r={chart.coords.length <= 15 ? 3.5 : 2.5}
+              fill={hasSecondary ? strokeColor : '#00A3FF'}
+              stroke={colors.background}
+              strokeWidth={1.5}
+            />
+          );
+        })}
 
         {chart.secondCoords.map((pt, idx) => (
           <Circle
