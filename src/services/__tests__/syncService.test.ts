@@ -4,8 +4,11 @@ import { useSyncStore } from '@/store/useSyncStore';
 import { getSupabaseClient } from '@/services/supabase';
 
 const mockUpsert = jest.fn();
+const mockUpdateEq = jest.fn();
+const mockUpdate = jest.fn((..._args: unknown[]) => ({ eq: mockUpdateEq }));
 const mockDeleteEq = jest.fn();
 const mockDelete = jest.fn(() => ({ eq: mockDeleteEq }));
+const mockGetFirstAsync = jest.fn(async (): Promise<unknown> => null);
 
 jest.mock('@react-native-community/netinfo', () => ({
   fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
@@ -13,7 +16,9 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 jest.mock('@/database/sqlite/client', () => ({
-  getDatabase: jest.fn(async () => ({})),
+  getDatabase: jest.fn(async () => ({
+    getFirstAsync: mockGetFirstAsync,
+  })),
 }));
 
 jest.mock('@/database/repositories/syncQueueRepository', () => ({
@@ -48,6 +53,7 @@ describe('syncService.syncNow', () => {
       },
       from: jest.fn((table: string) => ({
         upsert: (payload: unknown, opts: unknown) => mockUpsert(table, payload, opts),
+        update: (payload: unknown) => mockUpdate(table, payload),
         delete: mockDelete,
       })),
     });
@@ -129,6 +135,59 @@ describe('syncService.syncNow', () => {
     expect(syncQueueRepository.setMeta).toHaveBeenCalled();
     expect(useSyncStore.getState().status).toBe('synced');
     expect(useSyncStore.getState().lastError).toBeNull();
+
+    pullSpy.mockRestore();
+  });
+
+  it('hydrates partial legacy exercises delete payloads with is_custom=true before upserting', async () => {
+    (syncQueueRepository.listPending as jest.Mock).mockResolvedValue([
+      {
+        id: 'q-ex-del',
+        entityType: 'exercises',
+        entityId: 'ex-custom-1',
+        operation: 'upsert',
+        payload: JSON.stringify({
+          id: 'ex-custom-1',
+          user_id: 'u1',
+          deleted_at: '2026-12-18T17:50:00Z',
+          updated_at: '2026-12-18T17:50:00Z',
+        }),
+        createdAt: '2026-12-18T17:50:00Z',
+      },
+    ]);
+    mockGetFirstAsync.mockResolvedValue({
+      id: 'ex-custom-1',
+      user_id: 'u1',
+      name: 'My Custom Curl',
+      primary_muscle_group: 'Biceps',
+      secondary_muscle_groups: '["Forearms"]',
+      equipment: 'Cable',
+      category: 'Arms',
+      instructions: '',
+      media_url: null,
+      is_custom: 1,
+      created_at: '2026-12-18T12:00:00Z',
+      updated_at: '2026-12-18T17:50:00Z',
+      deleted_at: '2026-12-18T17:50:00Z',
+    });
+    mockUpsert.mockResolvedValue({ error: null });
+    (syncQueueRepository.getPendingCount as jest.Mock).mockResolvedValue(0);
+    const pullSpy = jest.spyOn(syncService, 'pullRemoteDeltas').mockResolvedValue(undefined);
+
+    await Promise.all([syncService.syncNow('u1'), syncService.syncNow('u1')]);
+
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(mockUpsert).toHaveBeenCalledWith(
+      'exercises',
+      expect.objectContaining({
+        id: 'ex-custom-1',
+        is_custom: true,
+        name: 'My Custom Curl',
+        deleted_at: '2026-12-18T17:50:00Z',
+      }),
+      { onConflict: 'id' }
+    );
+    expect(syncQueueRepository.remove).toHaveBeenCalledWith('q-ex-del');
 
     pullSpy.mockRestore();
   });

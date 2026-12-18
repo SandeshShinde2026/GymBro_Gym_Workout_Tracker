@@ -153,10 +153,21 @@ export const goalRepository = {
       [now, now, id, userId]
     );
     await syncQueueRepository.enqueue('fitness_goals', id, 'upsert', {
-      id,
+      id: row.id,
       user_id: userId,
-      deleted_at: now,
+      title: row.title,
+      goal_type: row.goal_type,
+      exercise_id: row.exercise_id,
+      muscle_group: row.muscle_group,
+      starting_value: row.starting_value,
+      target_value: row.target_value,
+      current_value: row.current_value,
+      target_date: row.target_date,
+      status: row.status,
+      achieved_at: row.achieved_at,
+      created_at: row.created_at,
       updated_at: now,
+      deleted_at: now,
     });
   },
 

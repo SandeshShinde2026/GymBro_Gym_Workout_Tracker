@@ -21,7 +21,92 @@ const ENTITY_PUSH_ORDER: Record<SyncEntityType, number> = {
   body_weight_entries: 11,
 };
 
-let isSyncRunning = false;
+let activeSyncPromise: Promise<void> | null = null;
+const SYNC_TIMEOUT_MS = 30_000;
+
+function withTimeout<T>(promise: Promise<T>, label: string, ms = SYNC_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+async function normalizeUpsertPayload(
+  entityType: SyncEntityType,
+  entityId: string,
+  userId: string,
+  payload: Record<string, unknown>
+): Promise<{ mode: 'upsert'; payload: Record<string, unknown> } | { mode: 'update'; payload: Record<string, unknown> }> {
+  if (entityType === 'exercises' && (payload.is_custom === undefined || !payload.name)) {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<Record<string, unknown>>(
+      `SELECT * FROM exercises WHERE id = ?`,
+      [entityId]
+    );
+    if (row && row.is_custom === 1) {
+      let secondary: string[] = [];
+      try {
+        secondary = JSON.parse((row.secondary_muscle_groups as string) || '[]');
+      } catch {
+        secondary = [];
+      }
+      return {
+        mode: 'upsert',
+        payload: {
+          ...row,
+          user_id: (row.user_id as string | null) ?? userId,
+          secondary_muscle_groups: Array.isArray(secondary) ? secondary : [],
+          is_custom: true,
+          deleted_at: payload.deleted_at ?? row.deleted_at ?? null,
+          updated_at: payload.updated_at ?? row.updated_at,
+        },
+      };
+    }
+    return {
+      mode: 'update',
+      payload: {
+        deleted_at: payload.deleted_at ?? nowUTCISO(),
+        updated_at: payload.updated_at ?? nowUTCISO(),
+      },
+    };
+  }
+
+  if (entityType === 'fitness_goals' && !payload.title) {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<Record<string, unknown>>(
+      `SELECT * FROM fitness_goals WHERE id = ? AND user_id = ?`,
+      [entityId, userId]
+    );
+    if (row) {
+      return {
+        mode: 'upsert',
+        payload: {
+          ...row,
+          deleted_at: payload.deleted_at ?? row.deleted_at ?? null,
+          updated_at: payload.updated_at ?? row.updated_at,
+        },
+      };
+    }
+    return {
+      mode: 'update',
+      payload: {
+        deleted_at: payload.deleted_at ?? nowUTCISO(),
+        updated_at: payload.updated_at ?? nowUTCISO(),
+      },
+    };
+  }
+
+  return { mode: 'upsert', payload };
+}
 
 export const syncService = {
   async refreshPendingCount(): Promise<number> {
@@ -43,11 +128,20 @@ export const syncService = {
   },
 
   async syncNow(userId: string): Promise<void> {
-    if (isSyncRunning) return;
+    if (activeSyncPromise) return activeSyncPromise;
+    activeSyncPromise = this._executeSync(userId).finally(() => {
+      activeSyncPromise = null;
+    });
+    return activeSyncPromise;
+  },
+
+  async _executeSync(userId: string): Promise<void> {
     const count = await this.refreshPendingCount();
 
-    const netState = await NetInfo.fetch();
-    const online = Boolean(netState.isConnected && netState.isInternetReachable !== false);
+    const netState = await withTimeout(NetInfo.fetch(), 'Network check', 10_000).catch(() => null);
+    const online = netState
+      ? Boolean(netState.isConnected && netState.isInternetReachable !== false)
+      : true;
     useSyncStore.getState().setOnline(online);
 
     if (!online) {
@@ -64,13 +158,16 @@ export const syncService = {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
+    const { data: sessionData } = await withTimeout(
+      supabase.auth.getSession(),
+      'Session check',
+      10_000
+    );
     if (!sessionData.session) {
       useSyncStore.getState().setSyncState({ status: 'idle', pendingCount: count });
       return;
     }
 
-    isSyncRunning = true;
     useSyncStore.getState().setSyncState({ status: 'syncing', lastError: null });
 
     try {
@@ -86,12 +183,12 @@ export const syncService = {
       let failedCount = 0;
 
       for (const item of queue) {
-        const payload = JSON.parse(item.payload) as Record<string, unknown>;
+        const rawPayload = JSON.parse(item.payload) as Record<string, unknown>;
         if (item.operation === 'delete') {
-          const { error } = await supabase
-            .from(item.entityType)
-            .delete()
-            .eq('id', item.entityId);
+          const { error } = await withTimeout(
+            Promise.resolve(supabase.from(item.entityType).delete().eq('id', item.entityId)),
+            `Delete ${item.entityType}`
+          );
           if (error) {
             await syncQueueRepository.markFailed(item.id, error.message);
             failedCount += 1;
@@ -99,15 +196,28 @@ export const syncService = {
             continue;
           }
         } else {
+          const normalized = await normalizeUpsertPayload(
+            item.entityType,
+            item.entityId,
+            userId,
+            rawPayload
+          );
           const conflictTarget =
             item.entityType === 'personal_records'
               ? 'user_id,exercise_id,record_type'
               : item.entityType === 'weekly_plan_days'
                 ? 'user_id,day_of_week'
                 : 'id';
-          const { error } = await supabase
-            .from(item.entityType)
-            .upsert(payload, { onConflict: conflictTarget });
+
+          const op =
+            normalized.mode === 'update'
+              ? supabase.from(item.entityType).update(normalized.payload).eq('id', item.entityId)
+              : supabase.from(item.entityType).upsert(normalized.payload, { onConflict: conflictTarget });
+
+          const { error } = await withTimeout(
+            Promise.resolve(op),
+            `Push ${item.entityType}`
+          );
           if (error) {
             await syncQueueRepository.markFailed(item.id, error.message);
             failedCount += 1;
@@ -120,7 +230,7 @@ export const syncService = {
 
       // Pull delta changes from Supabase since last_synced_at even if one push item failed
       const lastSynced = await syncQueueRepository.getMeta(`last_synced_at_${userId}`);
-      await this.pullRemoteDeltas(userId, lastSynced);
+      await withTimeout(this.pullRemoteDeltas(userId, lastSynced), 'Pull remote changes');
 
       const syncedAt = nowUTCISO();
       if (failedCount === 0) {
@@ -143,8 +253,6 @@ export const syncService = {
         pendingCount: remaining,
         lastError: err instanceof Error ? err.message : 'Sync failed',
       });
-    } finally {
-      isSyncRunning = false;
     }
   },
 

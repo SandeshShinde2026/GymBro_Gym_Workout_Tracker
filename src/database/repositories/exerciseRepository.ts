@@ -166,16 +166,32 @@ export const exerciseRepository = {
 
   async deleteCustom(id: string, userId: string): Promise<void> {
     const db = await getDatabase();
+    const row = await db.getFirstAsync<ExerciseRow>(
+      `SELECT * FROM exercises WHERE id = ? AND user_id = ? AND is_custom = 1`,
+      [id, userId]
+    );
     const now = nowUTCISO();
     await db.runAsync(
       `UPDATE exercises SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND is_custom = 1`,
       [now, now, id, userId]
     );
+    if (!row) return;
+
+    const ex = mapExerciseRow(row);
     await syncQueueRepository.enqueue('exercises', id, 'upsert', {
-      id,
+      id: ex.id,
       user_id: userId,
-      deleted_at: now,
+      name: ex.name,
+      primary_muscle_group: ex.primaryMuscleGroup,
+      secondary_muscle_groups: ex.secondaryMuscleGroups,
+      equipment: ex.equipment,
+      category: ex.category,
+      instructions: ex.instructions,
+      media_url: ex.mediaUrl,
+      is_custom: true,
+      created_at: ex.createdAt,
       updated_at: now,
+      deleted_at: now,
     });
   },
 };
