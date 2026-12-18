@@ -54,35 +54,48 @@ export const exerciseRepository = {
   }): Promise<Exercise[]> {
     const db = await getDatabase();
     const conditions: string[] = [
-      'deleted_at IS NULL',
-      '(is_custom = 0 OR user_id = ?)',
+      'e.deleted_at IS NULL',
+      '(e.is_custom = 0 OR e.user_id = ?)',
     ];
-    const args: (string | number)[] = [params.userId];
+    const args: (string | number)[] = [params.userId, params.userId];
 
     if (params.search?.trim()) {
       conditions.push(
-        '(LOWER(name) LIKE ? OR LOWER(primary_muscle_group) LIKE ? OR LOWER(secondary_muscle_groups) LIKE ? OR LOWER(equipment) LIKE ? OR LOWER(category) LIKE ?)'
+        '(LOWER(e.name) LIKE ? OR LOWER(e.primary_muscle_group) LIKE ? OR LOWER(e.secondary_muscle_groups) LIKE ? OR LOWER(e.equipment) LIKE ? OR LOWER(e.category) LIKE ?)'
       );
       const term = `%${params.search.trim().toLowerCase()}%`;
       args.push(term, term, term, term, term);
     }
 
     if (params.category) {
-      conditions.push('category = ?');
+      conditions.push('e.category = ?');
       args.push(params.category);
     }
 
     if (params.equipment) {
-      conditions.push('equipment = ?');
+      conditions.push('e.equipment = ?');
       args.push(params.equipment);
     }
 
     if (params.customOnly) {
-      conditions.push('is_custom = 1');
+      conditions.push('e.is_custom = 1');
     }
 
     const rows = await db.getAllAsync<ExerciseRow>(
-      `SELECT * FROM exercises WHERE ${conditions.join(' AND ')} ORDER BY is_custom DESC, name ASC`,
+      `SELECT e.*
+       FROM exercises e
+       LEFT JOIN (
+         SELECT we.exercise_id, MAX(COALESCE(sess.completed_at, sess.started_at)) AS last_used_at
+         FROM workout_exercises we
+         JOIN workout_sessions sess ON sess.id = we.workout_session_id
+         WHERE sess.user_id = ?
+           AND sess.deleted_at IS NULL
+           AND sess.status != 'abandoned'
+           AND we.deleted_at IS NULL
+         GROUP BY we.exercise_id
+       ) recent ON recent.exercise_id = e.id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY (recent.last_used_at IS NOT NULL) DESC, recent.last_used_at DESC, e.is_custom DESC, e.created_at DESC, e.name ASC`,
       args
     );
     return rows.map(mapExerciseRow);
