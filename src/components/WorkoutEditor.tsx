@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -26,7 +27,7 @@ import type {
   WorkoutSessionWithDetails,
   WorkoutSet,
 } from '@/types/models';
-import { formatShortDate, nowUTCISO } from '@/utils/dates';
+import { formatDurationSeconds, formatShortDate, nowUTCISO } from '@/utils/dates';
 import { hapticLight, hapticMedium, hapticSuccess } from '@/utils/haptics';
 import { formatVolume, formatWeight, toCanonicalKg, toDisplayWeight } from '@/utils/units';
 
@@ -50,7 +51,8 @@ function SetRow({
   prevSet,
   unit,
   onUpdate,
-  onToggleComplete,
+  onCommitValues,
+  onDraftChange,
   onDelete,
   onMoveUp,
   onMoveDown,
@@ -64,7 +66,8 @@ function SetRow({
     setId: string,
     updates: Partial<Pick<WorkoutSet, 'weight' | 'actualReps' | 'setType' | 'notes'>>
   ) => void;
-  onToggleComplete: (setItem: WorkoutSet) => void;
+  onCommitValues: (setItem: WorkoutSet, kg: number, actualReps: number) => void;
+  onDraftChange: (setId: string, draft: { weightText: string; repsText: string } | null) => void;
   onDelete: (setId: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -83,26 +86,53 @@ function SetRow({
   const [showNote, setShowNote] = useState(Boolean(setItem.notes));
   const [noteText, setNoteText] = useState(setItem.notes);
 
+  const weightFocusedRef = useRef(false);
+  const repsFocusedRef = useRef(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestTextRef = useRef({ weightText, repsText });
+  latestTextRef.current = { weightText, repsText };
+
   useEffect(() => {
     const d = toDisplayWeight(setItem.weight, unit, 1);
-    setWeightText(setItem.weight > 0 ? String(d) : '');
-    setRepsText(setItem.actualReps > 0 ? String(setItem.actualReps) : '');
+    if (!weightFocusedRef.current) {
+      setWeightText(setItem.weight > 0 ? String(d) : '');
+    }
+    if (!repsFocusedRef.current) {
+      setRepsText(setItem.actualReps > 0 ? String(setItem.actualReps) : '');
+    }
     setNoteText(setItem.notes);
   }, [setItem.id, setItem.weight, setItem.actualReps, setItem.notes, unit]);
 
-  const commitWeight = () => {
-    const parsed = parseFloat(weightText);
-    const kg = Number.isFinite(parsed) && parsed >= 0 ? toCanonicalKg(parsed, unit) : 0;
-    if (kg !== setItem.weight) {
-      onUpdate(setItem.id, { weight: kg });
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      onDraftChange(setItem.id, null);
+    };
+  }, [setItem.id, onDraftChange]);
 
-  const commitReps = () => {
-    const parsed = Math.max(0, parseInt(repsText, 10) || 0);
-    if (parsed !== setItem.actualReps) {
-      onUpdate(setItem.id, { actualReps: parsed });
-    }
+  const flushCommit = useCallback(
+    (nextWeightStr: string, nextRepsStr: string) => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      const parsedWeight = parseFloat(nextWeightStr);
+      const kg =
+        Number.isFinite(parsedWeight) && parsedWeight >= 0
+          ? toCanonicalKg(parsedWeight, unit)
+          : 0;
+      const parsedReps = Math.max(0, parseInt(nextRepsStr, 10) || 0);
+      onCommitValues(setItem, kg, parsedReps);
+    },
+    [onCommitValues, setItem, unit]
+  );
+
+  const scheduleCommit = (nextWeightStr: string, nextRepsStr: string) => {
+    onDraftChange(setItem.id, { weightText: nextWeightStr, repsText: nextRepsStr });
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      flushCommit(nextWeightStr, nextRepsStr);
+    }, 350);
   };
 
   const cycleSetType = () => {
@@ -140,8 +170,6 @@ function SetRow({
       style={{
         paddingVertical: 6,
         paddingHorizontal: 4,
-        borderRadius: radius.sm,
-        backgroundColor: setItem.isCompleted ? colors.successSoft : 'transparent',
         gap: 6,
       }}
     >
@@ -171,8 +199,17 @@ function SetRow({
 
         <TextInput
           value={weightText}
-          onChangeText={setWeightText}
-          onBlur={commitWeight}
+          onFocus={() => {
+            weightFocusedRef.current = true;
+          }}
+          onChangeText={(t) => {
+            setWeightText(t);
+            scheduleCommit(t, latestTextRef.current.repsText);
+          }}
+          onBlur={() => {
+            weightFocusedRef.current = false;
+            flushCommit(latestTextRef.current.weightText, latestTextRef.current.repsText);
+          }}
           keyboardType="decimal-pad"
           placeholder="0"
           placeholderTextColor={colors.textTertiary}
@@ -193,8 +230,17 @@ function SetRow({
 
         <TextInput
           value={repsText}
-          onChangeText={setRepsText}
-          onBlur={commitReps}
+          onFocus={() => {
+            repsFocusedRef.current = true;
+          }}
+          onChangeText={(t) => {
+            setRepsText(t);
+            scheduleCommit(latestTextRef.current.weightText, t);
+          }}
+          onBlur={() => {
+            repsFocusedRef.current = false;
+            flushCommit(latestTextRef.current.weightText, latestTextRef.current.repsText);
+          }}
           keyboardType="number-pad"
           placeholder="0"
           placeholderTextColor={colors.textTertiary}
@@ -212,41 +258,6 @@ function SetRow({
             fontWeight: '600',
           }}
         />
-
-        <Pressable
-          onPress={() => {
-            commitWeight();
-            commitReps();
-            const parsedWeight = parseFloat(weightText);
-            const kg =
-              Number.isFinite(parsedWeight) && parsedWeight >= 0
-                ? toCanonicalKg(parsedWeight, unit)
-                : setItem.weight;
-            const parsedReps = Math.max(0, parseInt(repsText, 10) || 0);
-            onToggleComplete({
-              ...setItem,
-              weight: kg,
-              actualReps: parsedReps,
-            });
-          }}
-          accessibilityLabel={setItem.isCompleted ? 'Mark set incomplete' : 'Complete set'}
-          style={{
-            width: 40,
-            height: 38,
-            borderRadius: radius.sm,
-            backgroundColor: setItem.isCompleted ? colors.success : colors.surface,
-            borderWidth: setItem.isCompleted ? 0 : 1,
-            borderColor: colors.border,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons
-            name="checkmark"
-            size={20}
-            color={setItem.isCompleted ? '#FFFFFF' : colors.textSecondary}
-          />
-        </Pressable>
       </View>
 
       <View
@@ -338,6 +349,8 @@ export function WorkoutEditor({
   const [sessionPRs, setSessionPRs] = useState<PRChange[]>([]);
   const [workoutNameInput, setWorkoutNameInput] = useState('');
   const [notesInput, setNotesInput] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const pendingDraftsRef = useRef<Record<string, { weightText: string; repsText: string }>>({});
 
   const loadSession = useCallback(async () => {
     const data = await workoutRepository.getSessionWithDetails(sessionId);
@@ -360,6 +373,47 @@ export function WorkoutEditor({
   useEffect(() => {
     void loadSession();
   }, [loadSession]);
+
+  useEffect(() => {
+    if (mode !== 'active' || !session || session.pausedAt) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [mode, session]);
+
+  const isPaused = Boolean(session?.pausedAt);
+  const elapsedSeconds = useMemo(() => {
+    if (!session) return 0;
+    const endMs = session.pausedAt ? new Date(session.pausedAt).getTime() : nowMs;
+    const startedMs = new Date(session.startedAt).getTime();
+    return Math.max(
+      0,
+      Math.floor((endMs - startedMs) / 1000) - (session.accumulatedPauseSeconds ?? 0)
+    );
+  }, [session, nowMs]);
+
+  const handleTogglePause = async () => {
+    if (!session) return;
+    void hapticLight();
+    if (session.pausedAt) {
+      const extraPaused = Math.max(
+        0,
+        Math.round((Date.now() - new Date(session.pausedAt).getTime()) / 1000)
+      );
+      await workoutRepository.updateSession(session.id, {
+        pausedAt: null,
+        accumulatedPauseSeconds: (session.accumulatedPauseSeconds ?? 0) + extraPaused,
+      });
+    } else {
+      await workoutRepository.updateSession(session.id, {
+        pausedAt: nowUTCISO(),
+      });
+    }
+    setNowMs(Date.now());
+    await loadSession();
+  };
 
   const totalVolumeKg = useMemo(
     () => (session ? calculateSessionVolume(session) : 0),
@@ -415,43 +469,80 @@ export function WorkoutEditor({
     await loadSession();
   };
 
-  const handleToggleComplete = async (setItem: WorkoutSet) => {
-    const nextCompleted = !setItem.isCompleted;
-    if (nextCompleted) {
-      void hapticSuccess();
-    } else {
-      void hapticLight();
-    }
+  const handleDraftChange = useCallback(
+    (setId: string, draft: { weightText: string; repsText: string } | null) => {
+      if (draft) {
+        pendingDraftsRef.current[setId] = draft;
+      } else {
+        delete pendingDraftsRef.current[setId];
+      }
+    },
+    []
+  );
 
-    const res = await workoutRepository.updateSet(setItem.id, {
-      weight: setItem.weight,
-      targetReps: setItem.targetReps,
-      actualReps: setItem.actualReps,
-      isCompleted: nextCompleted,
-    });
+  const handleCommitSetValues = useCallback(
+    async (setItem: WorkoutSet, kg: number, actualReps: number) => {
+      delete pendingDraftsRef.current[setItem.id];
+      const nextCompleted = actualReps > 0;
+      if (
+        kg === setItem.weight &&
+        actualReps === setItem.actualReps &&
+        nextCompleted === setItem.isCompleted
+      ) {
+        return;
+      }
 
-    if (res && res.newPRs.length > 0) {
-      void hapticMedium();
-      setPrBanner(res.newPRs);
-      setSessionPRs((prev) => [...prev, ...res.newPRs]);
-    }
+      const res = await workoutRepository.updateSet(setItem.id, {
+        weight: kg,
+        actualReps,
+        isCompleted: nextCompleted,
+      });
 
-    if (nextCompleted && mode === 'active' && autoStartRestTimer) {
-      startTimer();
-    }
+      if (res && res.newPRs.length > 0) {
+        void hapticMedium();
+        setPrBanner(res.newPRs);
+        setSessionPRs((prev) => [...prev, ...res.newPRs]);
+      }
 
-    await loadSession();
-  };
+      if (!setItem.isCompleted && nextCompleted && mode === 'active' && autoStartRestTimer) {
+        startTimer();
+      }
+
+      await loadSession();
+    },
+    [autoStartRestTimer, loadSession, mode, startTimer]
+  );
 
   const handleFinish = async () => {
     if (!session) return;
+    Keyboard.dismiss();
 
-    // Automatically mark any entered sets (actualReps > 0) as completed on Save
-    // so users logging post-workout don't have to manually tap every checkmark.
     const accumulatedPRs = [...sessionPRs];
+
+    // Flush any unblurred input drafts so tapping Complete Workout immediately after typing saves the last set.
+    const draftEntries = Object.entries(pendingDraftsRef.current);
+    pendingDraftsRef.current = {};
+    for (const [setId, draft] of draftEntries) {
+      const parsedWeight = parseFloat(draft.weightText);
+      const kg =
+        Number.isFinite(parsedWeight) && parsedWeight >= 0
+          ? toCanonicalKg(parsedWeight, unit)
+          : 0;
+      const parsedReps = Math.max(0, parseInt(draft.repsText, 10) || 0);
+      const res = await workoutRepository.updateSet(setId, {
+        weight: kg,
+        actualReps: parsedReps,
+        isCompleted: parsedReps > 0,
+      });
+      if (res && res.newPRs.length > 0) {
+        accumulatedPRs.push(...res.newPRs);
+      }
+    }
+
+    const latestSession = (await workoutRepository.getSessionWithDetails(session.id)) ?? session;
     let hasAnyCompleted = false;
 
-    for (const ex of session.exercises) {
+    for (const ex of latestSession.exercises) {
       for (const s of ex.sets) {
         if (s.deletedAt) continue;
         if (s.isCompleted) {
@@ -469,21 +560,27 @@ export function WorkoutEditor({
     if (mode === 'active' && !hasAnyCompleted) {
       Alert.alert(
         'No Sets Logged',
-        'Enter reps for at least one set before saving this workout.',
+        'Enter reps for at least one set before completing this workout.',
         [{ text: 'OK' }]
       );
       return;
     }
 
-    await workoutRepository.updateSession(session.id, {
-      workoutName: workoutNameInput.trim() || session.workoutName,
+    const extraPaused = latestSession.pausedAt
+      ? Math.max(0, Math.round((Date.now() - new Date(latestSession.pausedAt).getTime()) / 1000))
+      : 0;
+
+    await workoutRepository.updateSession(latestSession.id, {
+      workoutName: workoutNameInput.trim() || latestSession.workoutName,
       notes: notesInput,
       status: 'completed',
       pausedAt: null,
-      completedAt: session.completedAt ?? nowUTCISO(),
+      accumulatedPauseSeconds: (latestSession.accumulatedPauseSeconds ?? 0) + extraPaused,
+      completedAt: latestSession.completedAt ?? nowUTCISO(),
     });
     useRestTimerStore.getState().skipTimer();
-    onFinished(session.id, accumulatedPRs);
+    void hapticSuccess();
+    onFinished(latestSession.id, accumulatedPRs);
   };
 
   const handleAbandon = async () => {
@@ -538,12 +635,36 @@ export function WorkoutEditor({
           </View>
         </View>
 
-        <Button
-          title="Save"
-          variant="success"
-          size="sm"
-          onPress={handleFinish}
-        />
+        {mode === 'active' ? (
+          <Pressable
+            onPress={() => void handleTogglePause()}
+            accessibilityLabel={isPaused ? 'Resume workout timer' : 'Pause workout timer'}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: radius.pill,
+              backgroundColor: isPaused ? colors.warningSoft : colors.surface,
+              borderWidth: 1,
+              borderColor: isPaused ? colors.warning : colors.border,
+            }}
+          >
+            <Ionicons
+              name={isPaused ? 'play' : 'pause'}
+              size={14}
+              color={isPaused ? colors.warning : colors.accent}
+            />
+            <ThemedText
+              variant="subheadline"
+              color={isPaused ? colors.warning : colors.textPrimary}
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {formatDurationSeconds(elapsedSeconds)}
+            </ThemedText>
+          </Pressable>
+        ) : null}
       </View>
 
       {/* PR Toast Banner */}
@@ -682,9 +803,6 @@ export function WorkoutEditor({
                 <ThemedText variant="micro" color={colors.textSecondary} style={{ flex: 1, textAlign: 'center' }}>
                   REPS
                 </ThemedText>
-                <ThemedText variant="micro" color={colors.textSecondary} style={{ width: 40, textAlign: 'center' }}>
-                  DONE
-                </ThemedText>
               </View>
 
               <View style={{ gap: 6 }}>
@@ -695,7 +813,8 @@ export function WorkoutEditor({
                     prevSet={prevSets[sIdx]}
                     unit={unit}
                     onUpdate={(id, updates) => void handleUpdateSet(id, updates)}
-                    onToggleComplete={(item) => void handleToggleComplete(item)}
+                    onCommitValues={(item, kg, reps) => void handleCommitSetValues(item, kg, reps)}
+                    onDraftChange={handleDraftChange}
                     onDelete={(id) => void workoutRepository.deleteSet(id).then(loadSession)}
                     canMoveUp={sIdx > 0}
                     canMoveDown={sIdx < we.sets.length - 1}
@@ -740,20 +859,29 @@ export function WorkoutEditor({
           );
         })}
 
-        <Button
-          title="+ Add Exercise"
-          variant="primary"
-          size="lg"
-          onPress={() => setPickerVisible(true)}
-        />
-
-        {mode === 'active' ? (
+        <View style={{ gap: spacing.sm }}>
           <Button
-            title="Discard Workout"
-            variant="ghost"
-            onPress={() => setConfirmAbandon(true)}
+            title="+ Add Exercise"
+            variant="secondary"
+            size="lg"
+            onPress={() => setPickerVisible(true)}
           />
-        ) : null}
+
+          <Button
+            title={mode === 'active' ? 'Complete Workout' : 'Save Changes'}
+            variant="success"
+            size="lg"
+            onPress={handleFinish}
+          />
+
+          {mode === 'active' ? (
+            <Button
+              title="Discard Workout"
+              variant="ghost"
+              onPress={() => setConfirmAbandon(true)}
+            />
+          ) : null}
+        </View>
       </ScrollView>
 
       {mode === 'active' ? <RestTimerBanner /> : null}
