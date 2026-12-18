@@ -14,6 +14,12 @@ import {
 } from '@/components/ui';
 import { ProgressionChart, type ChartPoint } from '@/components/charts/ProgressionChart';
 import {
+  DailyActivityBarChart,
+  EquipmentBreakdownCard,
+  MuscleDonutCard,
+  RepRangeCard,
+} from '@/components/charts/StatsCharts';
+import {
   analyticsRepository,
   type PeriodTrainingStats,
 } from '@/database/repositories/analyticsRepository';
@@ -338,48 +344,38 @@ export default function ProgressTabScreen() {
               </Card>
               <Card style={{ width: '48.5%', gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
+                  Total Reps
+                </ThemedText>
+                <ThemedText variant="title1">{periodStats.totalReps}</ThemedText>
+              </Card>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
                   Avg Duration
                 </ThemedText>
                 <ThemedText variant="title1">{periodStats.averageDurationMinutes}m</ThemedText>
               </Card>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  Avg / Workout
+                </ThemedText>
+                <ThemedText variant="title2">
+                  {formatVolume(
+                    periodStats.totalSessions > 0
+                      ? periodStats.totalVolumeKg / periodStats.totalSessions
+                      : 0,
+                    unit
+                  )}
+                </ThemedText>
+              </Card>
             </View>
 
-            <Card style={{ gap: spacing.md }}>
-              <ThemedText variant="headline">Muscle Group Breakdown</ThemedText>
-              {periodStats.muscleBreakdown.length === 0 ? (
-                <ThemedText variant="subheadline" color={colors.textSecondary}>
-                  Complete workouts in this period to view muscle distribution.
-                </ThemedText>
-              ) : (
-                periodStats.muscleBreakdown.map((m) => (
-                  <View key={m.category} style={{ gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <ThemedText variant="bodyMedium">{m.category}</ThemedText>
-                      <ThemedText variant="caption" color={colors.textSecondary}>
-                        {m.sets} sets · {formatVolume(m.volumeKg, unit)}
-                      </ThemedText>
-                    </View>
-                    <View
-                      style={{
-                        height: 8,
-                        borderRadius: radius.pill,
-                        backgroundColor: colors.background,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <View
-                        style={{
-                          height: '100%',
-                          width: `${Math.round((m.sets / maxMuscleSets) * 100)}%`,
-                          backgroundColor: colors.accent,
-                          borderRadius: radius.pill,
-                        }}
-                      />
-                    </View>
-                  </View>
-                ))
-              )}
-            </Card>
+            <DailyActivityBarChart points={periodStats.dailyPoints} unit={unit} />
+
+            <MuscleDonutCard breakdown={periodStats.muscleBreakdown} unit={unit} />
+
+            <RepRangeCard ranges={periodStats.repRangeBreakdown} />
+
+            <EquipmentBreakdownCard breakdown={periodStats.equipmentBreakdown} unit={unit} />
           </View>
         ) : null}
 
