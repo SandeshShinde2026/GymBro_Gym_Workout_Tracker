@@ -238,11 +238,17 @@ export default function HomeDashboardScreen() {
             return (
               <Pressable
                 key={date}
-                onPress={() => {
+                disabled={!trained}
+                onPress={async () => {
+                  if (!trained) return;
                   void hapticLight();
-                  router.push('/weekly-plan');
+                  const sessions = await workoutRepository.listSessionsByDate(user.id, date);
+                  const completed = sessions.find((s) => s.status === 'completed') ?? sessions[0];
+                  if (completed) {
+                    router.push(`/workout/${completed.id}`);
+                  }
                 }}
-                style={{
+                style={({ pressed }) => ({
                   flex: 1,
                   paddingVertical: 6,
                   borderRadius: radius.md,
@@ -251,7 +257,8 @@ export default function HomeDashboardScreen() {
                   backgroundColor: isToday ? 'rgba(7, 91, 255, 0.16)' : colors.surface,
                   borderWidth: isToday ? 1.5 : 1,
                   borderColor: isToday ? colors.accent : colors.border,
-                }}
+                  opacity: trained && pressed ? 0.72 : 1,
+                })}
               >
                 <ThemedText
                   variant="micro"
