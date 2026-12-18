@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { LogWorkoutSheet } from '@/components/LogWorkoutSheet';
 import { Badge, Button, Card, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
 import { workoutRepository } from '@/database/repositories/workoutRepository';
@@ -10,9 +11,23 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { WorkoutSessionWithDetails } from '@/types/models';
 import { formatReadableDate, getLocalDateISO, getMonthBoundsISO, WEEKDAY_NAMES } from '@/utils/dates';
+import { hapticLight } from '@/utils/haptics';
 import { formatVolume } from '@/utils/units';
 
-const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const CONTRIBUTION_GRADIENTS: Record<1 | 2 | 3 | 4, [string, string]> = {
+  1: ['#09204A', '#0E397F'],
+  2: ['#0A3580', '#1254CC'],
+  3: ['#075BFF', '#1E82FF'],
+  4: ['#146EFF', '#00B8FF'],
+};
+
+function getContributionLevel(activity?: { workouts: number; sets: number }): 0 | 1 | 2 | 3 | 4 {
+  if (!activity || activity.workouts === 0) return 0;
+  if (activity.sets >= 22) return 4;
+  if (activity.sets >= 15) return 3;
+  if (activity.sets >= 8) return 2;
+  return 1;
+}
 
 export default function HistoryTabScreen() {
   const { colors, radius, spacing } = useTheme();
@@ -24,7 +39,7 @@ export default function HistoryTabScreen() {
     const [y, m] = todayISO.split('-').map(Number);
     return { year: y, month: m - 1 };
   });
-  const [completedCounts, setCompletedCounts] = useState<Record<string, number>>({});
+  const [activityMap, setActivityMap] = useState<Record<string, { workouts: number; sets: number }>>({});
   const [daySessions, setDaySessions] = useState<WorkoutSessionWithDetails[]>([]);
   const [recentSessions, setRecentSessions] = useState<WorkoutSessionWithDetails[]>([]);
   const [hasMoreRecent, setHasMoreRecent] = useState(false);
@@ -37,12 +52,12 @@ export default function HistoryTabScreen() {
 
   const loadMonthAndDay = useCallback(async () => {
     if (!user) return;
-    const [counts, sessions, recent] = await Promise.all([
-      workoutRepository.listCompletedDatesInRange(user.id, bounds.start, bounds.end),
+    const [activity, sessions, recent] = await Promise.all([
+      workoutRepository.listCompletedActivityInRange(user.id, bounds.start, bounds.end),
       workoutRepository.listSessionsByDate(user.id, selectedDate),
       workoutRepository.listRecentCompletedSessions(user.id, 10, 0),
     ]);
-    setCompletedCounts(counts);
+    setActivityMap(activity);
     setDaySessions(sessions);
     setRecentSessions(recent);
     setHasMoreRecent(recent.length === 10);
@@ -70,19 +85,19 @@ export default function HistoryTabScreen() {
     year: 'numeric',
   }).format(new Date(Date.UTC(viewMonth.year, viewMonth.month, 1)));
 
-  const monthlyWorkoutsCount = Object.values(completedCounts).reduce((a, b) => a + b, 0);
+  const monthlyWorkoutsCount = Object.values(activityMap).reduce((a, b) => a + b.workouts, 0);
+  const monthlySetsCount = Object.values(activityMap).reduce((a, b) => a + b.sets, 0);
+  const activeDaysCount = Object.values(activityMap).filter((a) => a.workouts > 0).length;
 
-  const calendarCells = useMemo(() => {
-    const blanks = Array.from({ length: bounds.firstDayOfWeek }, () => null);
-    const days = Array.from({ length: bounds.daysInMonth }, (_, i) => {
+  const monthDays = useMemo(() => {
+    return Array.from({ length: bounds.daysInMonth }, (_, i) => {
       const day = i + 1;
       const iso = `${viewMonth.year}-${String(viewMonth.month + 1).padStart(2, '0')}-${String(
         day
       ).padStart(2, '0')}`;
       return { day, iso };
     });
-    return [...blanks, ...days];
-  }, [bounds, viewMonth]);
+  }, [bounds.daysInMonth, viewMonth]);
 
   const shiftMonth = (delta: number) => {
     setViewMonth((prev) => {
@@ -109,7 +124,7 @@ export default function HistoryTabScreen() {
           <Badge label={`${monthlyWorkoutsCount} this month`} tone="accent" />
         </View>
 
-        {/* Calendar Card */}
+        {/* GitHub-Style Monthly Contribution Grid */}
         <Card style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Pressable onPress={() => shiftMonth(-1)} style={{ padding: 6 }}>
@@ -121,78 +136,111 @@ export default function HistoryTabScreen() {
             </Pressable>
           </View>
 
-          <View style={{ flexDirection: 'row' }}>
-            {DAY_HEADERS.map((d, i) => (
-              <View key={i} style={{ width: '14.285%', alignItems: 'center' }}>
-                <ThemedText variant="micro" color={colors.textSecondary}>
-                  {d}
-                </ThemedText>
-              </View>
-            ))}
-          </View>
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {calendarCells.map((cell, idx) => {
-              if (!cell) {
-                return <View key={`blank-${idx}`} style={{ width: '14.285%', height: 42 }} />;
-              }
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {monthDays.map((cell) => {
               const isSelected = cell.iso === selectedDate;
               const isToday = cell.iso === todayISO;
-              const hasWorkout = (completedCounts[cell.iso] ?? 0) > 0;
+              const level = getContributionLevel(activityMap[cell.iso]);
+              const grad = level === 0 ? null : CONTRIBUTION_GRADIENTS[level];
+              const gradId = `hist_tile_${cell.day}`;
+
               return (
                 <Pressable
                   key={cell.iso}
-                  onPress={() => setSelectedDate(cell.iso)}
+                  onPress={() => {
+                    void hapticLight();
+                    setSelectedDate(cell.iso);
+                  }}
                   style={{
-                    width: '14.285%',
-                    height: 42,
+                    width: '12.6%',
+                    aspectRatio: 1,
+                    borderRadius: 8,
+                    overflow: 'hidden',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    backgroundColor: grad ? 'transparent' : 'rgba(255, 255, 255, 0.04)',
+                    borderWidth: isSelected ? 2 : isToday ? 1.5 : 1,
+                    borderColor: isSelected
+                      ? '#FFFFFF'
+                      : isToday
+                        ? colors.accentText
+                        : grad
+                          ? 'rgba(0, 163, 255, 0.35)'
+                          : 'rgba(255, 255, 255, 0.07)',
                   }}
                 >
-                  <View
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 17,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: isSelected
-                        ? colors.accent
+                  {grad ? (
+                    <Svg style={StyleSheet.absoluteFill}>
+                      <Defs>
+                        <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+                          <Stop offset="0%" stopColor={grad[0]} />
+                          <Stop offset="100%" stopColor={grad[1]} />
+                        </LinearGradient>
+                      </Defs>
+                      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gradId})`} />
+                    </Svg>
+                  ) : null}
+                  <ThemedText
+                    variant="caption"
+                    color={
+                      grad || isSelected
+                        ? '#FFFFFF'
                         : isToday
-                          ? colors.accentSoft
-                          : 'transparent',
+                          ? colors.accentText
+                          : colors.textSecondary
+                    }
+                    style={{
+                      fontVariant: ['tabular-nums'],
+                      fontWeight: grad || isSelected || isToday ? '700' : '500',
                     }}
                   >
-                    <ThemedText
-                      variant="subheadline"
-                      color={
-                        isSelected
-                          ? colors.onAccent
-                          : isToday
-                            ? colors.accent
-                            : colors.textPrimary
-                      }
-                    >
-                      {cell.day}
-                    </ThemedText>
-                  </View>
-                  {hasWorkout ? (
-                    <View
-                      style={{
-                        width: 5,
-                        height: 5,
-                        borderRadius: 2.5,
-                        backgroundColor: isSelected ? colors.onAccent : colors.success,
-                        marginTop: 2,
-                      }}
-                    />
-                  ) : (
-                    <View style={{ height: 7 }} />
-                  )}
+                    {cell.day}
+                  </ThemedText>
                 </Pressable>
               );
             })}
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: 2,
+            }}
+          >
+            <ThemedText variant="micro" color={colors.textSecondary}>
+              {activeDaysCount} {activeDaysCount === 1 ? 'day' : 'days'} · {monthlySetsCount} sets
+            </ThemedText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <ThemedText variant="micro" color={colors.textTertiary}>
+                Less
+              </ThemedText>
+              <View
+                style={{
+                  width: 11,
+                  height: 11,
+                  borderRadius: 3,
+                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.08)',
+                }}
+              />
+              {([1, 2, 3, 4] as const).map((lvl) => (
+                <View
+                  key={lvl}
+                  style={{
+                    width: 11,
+                    height: 11,
+                    borderRadius: 3,
+                    backgroundColor: CONTRIBUTION_GRADIENTS[lvl][1],
+                  }}
+                />
+              ))}
+              <ThemedText variant="micro" color={colors.textTertiary}>
+                More
+              </ThemedText>
+            </View>
           </View>
         </Card>
 

@@ -911,6 +911,38 @@ export const workoutRepository = {
     return map;
   },
 
+  async listCompletedActivityInRange(
+    userId: string,
+    startDate: string,
+    endDate: string
+  ): Promise<Record<string, { workouts: number; sets: number }>> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      workout_date: string;
+      workouts: number;
+      sets: number;
+    }>(
+      `SELECT sess.workout_date,
+              COUNT(DISTINCT sess.id) AS workouts,
+              COUNT(CASE WHEN ws.is_completed = 1 AND ws.set_type != 'warmup' AND ws.deleted_at IS NULL AND we.deleted_at IS NULL THEN ws.id END) AS sets
+       FROM workout_sessions sess
+       LEFT JOIN workout_exercises we ON we.workout_session_id = sess.id
+       LEFT JOIN workout_sets ws ON ws.workout_exercise_id = we.id
+       WHERE sess.user_id = ?
+         AND sess.workout_date >= ?
+         AND sess.workout_date <= ?
+         AND sess.status = 'completed'
+         AND sess.deleted_at IS NULL
+       GROUP BY sess.workout_date`,
+      [userId, startDate, endDate]
+    );
+    const map: Record<string, { workouts: number; sets: number }> = {};
+    for (const r of rows) {
+      map[r.workout_date] = { workouts: r.workouts, sets: r.sets };
+    }
+    return map;
+  },
+
   async listRecentCompletedSessions(
     userId: string,
     limit = 20,
