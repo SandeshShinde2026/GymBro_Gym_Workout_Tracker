@@ -13,10 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { MuscleSplitChart, TugOfWarCard } from '@/components/charts/ComparisonBarsChart';
 import { ProgressionChart } from '@/components/charts/ProgressionChart';
 import { Badge, Card, ConfirmDialog, Divider, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
-import {
-  getRelativeStrengthRatio,
-  summarizeBattleTally,
-} from '@/services/comparisonMetrics';
+import { summarizeBattleTally } from '@/services/comparisonMetrics';
 import { gymBroService } from '@/services/gymBroService';
 import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -49,7 +46,6 @@ export default function BroHeadToHeadScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
-  const [chartMetric, setChartMetric] = useState<'e1rm' | 'maxWeight'>('e1rm');
   const [timeline, setTimeline] = useState<BroTimelinePoint[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
 
@@ -141,8 +137,8 @@ export default function BroHeadToHeadScreen() {
     const mine: { date: string; value: number }[] = [];
     const theirs: { date: string; value: number }[] = [];
     for (const pt of timeline) {
-      const myRaw = chartMetric === 'e1rm' ? pt.myBestE1rmKg : pt.myMaxWeightKg;
-      const broRaw = chartMetric === 'e1rm' ? pt.broBestE1rmKg : pt.broMaxWeightKg;
+      const myRaw = pt.myMaxWeightKg;
+      const broRaw = pt.broMaxWeightKg;
       if (myRaw !== null && myRaw > 0) {
         mine.push({ date: pt.workoutDate, value: toDisplayWeight(myRaw, unit, 1) });
       }
@@ -151,7 +147,7 @@ export default function BroHeadToHeadScreen() {
       }
     }
     return { myChartData: mine, broChartData: theirs };
-  }, [chartMetric, timeline, unit]);
+  }, [timeline, unit]);
 
   const handleRemoveBro = async () => {
     if (!id) return;
@@ -245,18 +241,20 @@ export default function BroHeadToHeadScreen() {
             paddingBottom: 60,
           }}
         >
-          {/* Timeframe Selector */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <ThemedText variant="caption" color={colors.textSecondary}>
-              {data.bro.username ? `@${data.bro.username}` : 'Gym Bro'} · Comparison Window
-            </ThemedText>
+          {/* Handle & Timeframe Selector */}
+          <View style={{ gap: 10 }}>
+            {data.bro.username ? (
+              <ThemedText variant="caption" color={colors.textSecondary}>
+                @{data.bro.username}
+              </ThemedText>
+            ) : null}
             <View
               style={{
                 flexDirection: 'row',
                 backgroundColor: colors.surface,
                 borderRadius: radius.pill,
-                padding: 3,
-                gap: 2,
+                padding: 4,
+                gap: 4,
               }}
             >
               {RANGES.map((r) => {
@@ -269,14 +267,15 @@ export default function BroHeadToHeadScreen() {
                       setRange(r.key);
                     }}
                     style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
+                      flex: 1,
+                      alignItems: 'center',
+                      paddingVertical: 7,
                       borderRadius: radius.pill,
                       backgroundColor: active ? colors.accent : 'transparent',
                     }}
                   >
                     <ThemedText
-                      variant="micro"
+                      variant="caption"
                       color={active ? colors.onAccent : colors.textSecondary}
                     >
                       {r.label}
@@ -287,38 +286,35 @@ export default function BroHeadToHeadScreen() {
             </View>
           </View>
 
-          {/* Tale of the Tape Scoreboard */}
-          <Card style={{ gap: spacing.md }}>
+          {/* Simple Scoreboard */}
+          <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
                 <View
                   style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
                     backgroundColor: colors.accentSoft,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <ThemedText variant="title2" color={colors.accent}>
+                  <ThemedText variant="headline" color={colors.accent}>
                     {(data.mySummary.displayName[0] ?? 'Y').toUpperCase()}
                   </ThemedText>
                 </View>
-                <ThemedText variant="headline">You</ThemedText>
+                <ThemedText variant="subheadline">You</ThemedText>
                 <ThemedText variant="title1" color={colors.accent}>
                   {tally.myWins}
                 </ThemedText>
                 <ThemedText variant="micro" color={colors.textSecondary}>
-                  Lifts Led
+                  Heavier on
                 </ThemedText>
               </View>
 
               <View style={{ alignItems: 'center', gap: 4, paddingHorizontal: 8 }}>
                 <Badge label="VS" tone="neutral" />
-                <ThemedText variant="micro" color={colors.textTertiary}>
-                  {tally.commonCount} shared
-                </ThemedText>
                 {tally.ties > 0 ? (
                   <ThemedText variant="micro" color={colors.textTertiary}>
                     {tally.ties} tied
@@ -329,149 +325,85 @@ export default function BroHeadToHeadScreen() {
               <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
                 <View
                   style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
                     backgroundColor: colors.successSoft,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <ThemedText variant="title2" color={colors.success}>
+                  <ThemedText variant="headline" color={colors.success}>
                     {(data.bro.displayName[0] ?? 'B').toUpperCase()}
                   </ThemedText>
                 </View>
-                <ThemedText variant="headline" numberOfLines={1}>
+                <ThemedText variant="subheadline" numberOfLines={1}>
                   {data.bro.displayName}
                 </ThemedText>
                 <ThemedText variant="title1" color={colors.success}>
                   {tally.broWins}
                 </ThemedText>
                 <ThemedText variant="micro" color={colors.textSecondary}>
-                  Lifts Led
+                  Heavier on
                 </ThemedText>
               </View>
             </View>
+
+            <ThemedText
+              variant="micro"
+              color={colors.textTertiary}
+              style={{ textAlign: 'center' }}
+            >
+              {tally.commonCount > 0
+                ? `Out of ${tally.commonCount} ${tally.commonCount === 1 ? 'exercise' : 'exercises'} you both logged`
+                : 'Log matching exercises to compare max weights head-to-head'}
+            </ThemedText>
           </Card>
 
-          {/* Tug-of-War Metric Comparison */}
+          {/* Simple Metric Comparison */}
           <TugOfWarCard
             myName="You"
             broName={data.bro.displayName}
             rows={[
               {
-                label: 'Big-3 Est. Total',
-                myValue: data.mySummary.big3TotalKg,
-                broValue: data.broSummary.big3TotalKg,
-                myFormatted: formatWeight(data.mySummary.big3TotalKg, unit),
-                broFormatted: formatWeight(data.broSummary.big3TotalKg, unit),
-              },
-              {
-                label: `Volume (${range.toUpperCase()})`,
+                label: 'Total Volume',
                 myValue: data.mySummary.totalVolumeKg,
                 broValue: data.broSummary.totalVolumeKg,
                 myFormatted: formatVolume(data.mySummary.totalVolumeKg, unit),
                 broFormatted: formatVolume(data.broSummary.totalVolumeKg, unit),
               },
               {
-                label: `Workouts (${range.toUpperCase()})`,
+                label: 'Workouts',
                 myValue: data.mySummary.workoutsCount,
                 broValue: data.broSummary.workoutsCount,
                 myFormatted: `${data.mySummary.workoutsCount}`,
                 broFormatted: `${data.broSummary.workoutsCount}`,
               },
               {
-                label: 'Current Streak',
+                label: 'Streak',
                 myValue: data.mySummary.currentStreak,
                 broValue: data.broSummary.currentStreak,
                 myFormatted: `${data.mySummary.currentStreak}d`,
                 broFormatted: `${data.broSummary.currentStreak}d`,
               },
               {
-                label: 'New PRs Earned',
+                label: 'Personal Records',
                 myValue: data.mySummary.prCount,
                 broValue: data.broSummary.prCount,
                 myFormatted: `${data.mySummary.prCount}`,
                 broFormatted: `${data.broSummary.prCount}`,
               },
-              {
-                label: 'Avg Strength Gain',
-                myValue: Math.max(0, data.mySummary.avgProgressionPct),
-                broValue: Math.max(0, data.broSummary.avgProgressionPct),
-                myFormatted: `${data.mySummary.avgProgressionPct > 0 ? '+' : ''}${data.mySummary.avgProgressionPct}%`,
-                broFormatted: `${data.broSummary.avgProgressionPct > 0 ? '+' : ''}${data.broSummary.avgProgressionPct}%`,
-              },
-              ...(getRelativeStrengthRatio(data.mySummary.big3TotalKg, data.mySummary.latestBodyweightKg) !== null ||
-              getRelativeStrengthRatio(data.broSummary.big3TotalKg, data.broSummary.latestBodyweightKg) !== null
-                ? [
-                    {
-                      label: 'Strength / BW',
-                      myValue:
-                        getRelativeStrengthRatio(
-                          data.mySummary.big3TotalKg,
-                          data.mySummary.latestBodyweightKg
-                        ) ?? 0,
-                      broValue:
-                        getRelativeStrengthRatio(
-                          data.broSummary.big3TotalKg,
-                          data.broSummary.latestBodyweightKg
-                        ) ?? 0,
-                      myFormatted: `${getRelativeStrengthRatio(data.mySummary.big3TotalKg, data.mySummary.latestBodyweightKg) ?? 0}x`,
-                      broFormatted: `${getRelativeStrengthRatio(data.broSummary.big3TotalKg, data.broSummary.latestBodyweightKg) ?? 0}x`,
-                    },
-                  ]
-                : []),
             ]}
           />
 
-          {/* Overlaid Dual-Line Exercise Progression Chart */}
+          {/* Exercise Max Weight Chart */}
           {data.exerciseBattles.length > 0 ? (
             <Card style={{ gap: spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <ThemedText variant="headline">Lift Progression Duel</ThemedText>
-                  <ThemedText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                    {selectedBattle?.exerciseName ?? 'Select exercise'}
-                  </ThemedText>
-                </View>
-
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    backgroundColor: colors.surface,
-                    borderRadius: radius.pill,
-                    padding: 3,
-                    gap: 2,
-                  }}
-                >
-                  {(
-                    [
-                      { key: 'e1rm', label: 'Est. 1RM' },
-                      { key: 'maxWeight', label: 'Max' },
-                    ] as const
-                  ).map((m) => {
-                    const active = chartMetric === m.key;
-                    return (
-                      <Pressable
-                        key={m.key}
-                        onPress={() => setChartMetric(m.key)}
-                        style={{
-                          paddingHorizontal: 10,
-                          paddingVertical: 4,
-                          borderRadius: radius.pill,
-                          backgroundColor: active ? colors.accent : 'transparent',
-                        }}
-                      >
-                        <ThemedText
-                          variant="micro"
-                          color={active ? colors.onAccent : colors.textSecondary}
-                        >
-                          {m.label}
-                        </ThemedText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+              <View style={{ gap: 2 }}>
+                <ThemedText variant="headline">Exercise Progress</ThemedText>
+                <ThemedText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                  {selectedBattle?.exerciseName ?? 'Select an exercise'} · Heaviest weight lifted
+                </ThemedText>
               </View>
 
               <ScrollView
@@ -523,44 +455,22 @@ export default function BroHeadToHeadScreen() {
             </Card>
           ) : null}
 
-          {/* Muscle Split Comparison */}
+          {/* Muscles Trained Comparison */}
           {data.muscleSplit.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-                {(['sets', 'volume'] as const).map((m) => (
-                  <Pressable
-                    key={m}
-                    onPress={() => setSplitMode(m)}
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 5,
-                      borderRadius: radius.pill,
-                      backgroundColor: splitMode === m ? colors.accentSoft : colors.surface,
-                    }}
-                  >
-                    <ThemedText
-                      variant="micro"
-                      color={splitMode === m ? colors.accent : colors.textSecondary}
-                    >
-                      By {m === 'sets' ? 'Sets' : 'Volume'}
-                    </ThemedText>
-                  </Pressable>
-                ))}
-              </View>
-              <MuscleSplitChart
-                data={data.muscleSplit}
-                myName="You"
-                broName={data.bro.displayName}
-                unit={unit}
-                mode={splitMode}
-              />
-            </View>
+            <MuscleSplitChart
+              data={data.muscleSplit}
+              myName="You"
+              broName={data.bro.displayName}
+              unit={unit}
+              mode={splitMode}
+              onModeChange={setSplitMode}
+            />
           ) : null}
 
-          {/* Exercise-by-Exercise Battle Table */}
+          {/* Lift-by-Lift Comparison */}
           <Card style={{ gap: spacing.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <ThemedText variant="headline">Exercise Battles</ThemedText>
+              <ThemedText variant="headline">Lift-by-Lift</ThemedText>
               <Pressable
                 onPress={() => setCommonOnly((v) => !v)}
                 style={{
@@ -574,7 +484,7 @@ export default function BroHeadToHeadScreen() {
                   variant="micro"
                   color={commonOnly ? colors.accent : colors.textSecondary}
                 >
-                  {commonOnly ? 'Common Lifts Only' : 'All Logged'}
+                  {commonOnly ? 'Both Logged' : 'All Lifts'}
                 </ThemedText>
               </Pressable>
             </View>
@@ -594,7 +504,7 @@ export default function BroHeadToHeadScreen() {
               <TextInput
                 value={battleSearch}
                 onChangeText={setBattleSearch}
-                placeholder="Filter exercises..."
+                placeholder="Search exercises..."
                 placeholderTextColor={colors.textTertiary}
                 style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}
               />
@@ -603,15 +513,15 @@ export default function BroHeadToHeadScreen() {
             {filteredBattles.length === 0 ? (
               <ThemedText variant="body" color={colors.textSecondary}>
                 {commonOnly
-                  ? 'No common exercises logged in this period yet. Tap "Common Lifts Only" to see all exercises.'
+                  ? 'No shared exercises in this period. Tap "Both Logged" to view all lifts.'
                   : 'No exercises found matching your filter.'}
               </ThemedText>
             ) : (
               <View style={{ gap: spacing.sm }}>
                 {filteredBattles.map((row, idx) => {
-                  const myScore = row.myBestE1rmKg > 0 ? row.myBestE1rmKg : row.myMaxReps;
-                  const broScore = row.broBestE1rmKg > 0 ? row.broBestE1rmKg : row.broMaxReps;
-                  const diffKg = Math.round((row.myBestE1rmKg - row.broBestE1rmKg) * 10) / 10;
+                  const myScore = row.myMaxWeightKg > 0 ? row.myMaxWeightKg : row.myMaxReps;
+                  const broScore = row.broMaxWeightKg > 0 ? row.broMaxWeightKg : row.broMaxReps;
+                  const diffKg = Math.round((row.myMaxWeightKg - row.broMaxWeightKg) * 10) / 10;
                   const myLeads = myScore > broScore;
                   const broLeads = broScore > myScore;
 
@@ -659,7 +569,12 @@ export default function BroHeadToHeadScreen() {
                               variant="caption"
                               color={myLeads ? colors.accent : colors.textSecondary}
                             >
-                              You: {row.mySetsCount > 0 ? `${formatWeight(row.myBestE1rmKg, unit)} e1RM · Max ${formatWeight(row.myMaxWeightKg, unit)}` : '—'}
+                              You:{' '}
+                              {row.mySetsCount > 0
+                                ? row.myMaxWeightKg > 0
+                                  ? `${formatWeight(row.myMaxWeightKg, unit)} best · ${row.mySetsCount} sets`
+                                  : `${row.myMaxReps} reps · ${row.mySetsCount} sets`
+                                : '—'}
                             </ThemedText>
                           </View>
                           <View style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -667,7 +582,12 @@ export default function BroHeadToHeadScreen() {
                               variant="caption"
                               color={broLeads ? colors.success : colors.textSecondary}
                             >
-                              {data.bro.displayName}: {row.broSetsCount > 0 ? `${formatWeight(row.broBestE1rmKg, unit)} e1RM · Max ${formatWeight(row.broMaxWeightKg, unit)}` : '—'}
+                              {data.bro.displayName}:{' '}
+                              {row.broSetsCount > 0
+                                ? row.broMaxWeightKg > 0
+                                  ? `${formatWeight(row.broMaxWeightKg, unit)} best · ${row.broSetsCount} sets`
+                                  : `${row.broMaxReps} reps · ${row.broSetsCount} sets`
+                                : '—'}
                             </ThemedText>
                           </View>
                         </View>

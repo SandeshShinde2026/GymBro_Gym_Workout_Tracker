@@ -158,8 +158,8 @@ export function summarizeBattleTally(battles: ExerciseBattleRow[]): BattleTallyS
   for (const row of battles) {
     if (!row.isCommon) continue;
     commonCount += 1;
-    const myScore = row.myBestE1rmKg > 0 ? row.myBestE1rmKg : row.myMaxReps;
-    const broScore = row.broBestE1rmKg > 0 ? row.broBestE1rmKg : row.broMaxReps;
+    const myScore = row.myMaxWeightKg > 0 ? row.myMaxWeightKg : row.myMaxReps;
+    const broScore = row.broMaxWeightKg > 0 ? row.broMaxWeightKg : row.broMaxReps;
     if (Math.abs(myScore - broScore) < 0.05) {
       ties += 1;
     } else if (myScore > broScore) {
