@@ -113,6 +113,45 @@ export default function ProgressTabScreen() {
       }));
   }, [bwEntries, unit]);
 
+  const groupedPRs = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        exerciseId: string;
+        exerciseName: string;
+        exerciseCategory: string;
+        latestDate: string;
+        maxWeight?: PersonalRecordWithExercise;
+        maxReps?: PersonalRecordWithExercise;
+        bestVolume?: PersonalRecordWithExercise;
+      }
+    >();
+
+    for (const pr of allPRs) {
+      if (pr.recordType === 'estimated_1rm') continue;
+      let entry = map.get(pr.exerciseId);
+      if (!entry) {
+        entry = {
+          exerciseId: pr.exerciseId,
+          exerciseName: pr.exerciseName,
+          exerciseCategory: pr.exerciseCategory,
+          latestDate: pr.achievedAt.slice(0, 10),
+        };
+        map.set(pr.exerciseId, entry);
+      }
+      if (pr.achievedAt.slice(0, 10) > entry.latestDate) {
+        entry.latestDate = pr.achievedAt.slice(0, 10);
+      }
+      if (pr.recordType === 'max_weight') entry.maxWeight = pr;
+      else if (pr.recordType === 'max_reps') entry.maxReps = pr;
+      else if (pr.recordType === 'best_volume') entry.bestVolume = pr;
+    }
+
+    return Array.from(map.values()).filter(
+      (g) => g.maxWeight || g.maxReps || g.bestVolume
+    );
+  }, [allPRs]);
+
   const bwDelta = useMemo(() => {
     if (bwEntries.length < 2) return null;
     const latest = bwEntries[0].weight;
@@ -344,44 +383,94 @@ export default function ProgressTabScreen() {
           </View>
         ) : null}
 
-        {/* 2. Personal Records */}
+        {/* 2. Personal Records (Grouped One Card per Exercise) */}
         {section === 'prs' ? (
           <View style={{ gap: spacing.md }}>
-            {allPRs.length === 0 ? (
+            {groupedPRs.length === 0 ? (
               <EmptyState
                 title="No Personal Records Yet"
                 description="Complete working sets during a workout to record your personal bests."
               />
             ) : (
-              allPRs.map((pr) => (
+              groupedPRs.map((group) => (
                 <Card
-                  key={pr.id}
+                  key={group.exerciseId}
                   onPress={() =>
-                    router.push({ pathname: '/exercises/[id]', params: { id: pr.exerciseId } })
+                    router.push({ pathname: '/exercises/[id]', params: { id: group.exerciseId } })
                   }
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
+                  style={{ gap: spacing.sm }}
                 >
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <ThemedText variant="bodyMedium">{pr.exerciseName}</ThemedText>
-                    <ThemedText variant="caption" color={colors.textSecondary}>
-                      {pr.recordType.replace('_', ' ').toUpperCase()} ·{' '}
-                      {formatWeight(pr.weight, unit)} × {pr.reps} · {pr.achievedAt.slice(0, 10)}
-                    </ThemedText>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <ThemedText variant="headline">{group.exerciseName}</ThemedText>
+                      <ThemedText variant="micro" color={colors.textSecondary}>
+                        {group.exerciseCategory} · Updated {group.latestDate}
+                      </ThemedText>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
                   </View>
-                  <Badge
-                    label={
-                      pr.recordType === 'max_reps'
-                        ? `${pr.value} reps`
-                        : pr.recordType === 'best_volume'
-                          ? formatVolume(pr.value, unit)
-                          : formatWeight(pr.value, unit)
-                    }
-                    tone="success"
-                  />
+
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {[
+                      {
+                        label: 'MAX WEIGHT',
+                        value: group.maxWeight ? formatWeight(group.maxWeight.value, unit) : '—',
+                        sub: group.maxWeight ? `${group.maxWeight.reps} reps` : ' ',
+                      },
+                      {
+                        label: 'MAX REPS',
+                        value: group.maxReps ? `${group.maxReps.value}` : '—',
+                        sub:
+                          group.maxReps && group.maxReps.weight > 0
+                            ? formatWeight(group.maxReps.weight, unit)
+                            : group.maxReps
+                              ? 'reps'
+                              : ' ',
+                      },
+                      {
+                        label: 'BEST VOLUME',
+                        value: group.bestVolume ? formatVolume(group.bestVolume.value, unit) : '—',
+                        sub: group.bestVolume
+                          ? `${formatWeight(group.bestVolume.weight, unit)} × ${group.bestVolume.reps}`
+                          : ' ',
+                      },
+                    ].map((stat) => (
+                      <View
+                        key={stat.label}
+                        style={{
+                          flex: 1,
+                          backgroundColor: colors.background,
+                          borderRadius: radius.md,
+                          paddingVertical: 10,
+                          paddingHorizontal: 8,
+                          gap: 3,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <ThemedText
+                          variant="micro"
+                          color={colors.textTertiary}
+                          style={{ fontSize: 10, letterSpacing: 0.4 }}
+                        >
+                          {stat.label}
+                        </ThemedText>
+                        <ThemedText variant="subheadline" color={colors.accentText}>
+                          {stat.value}
+                        </ThemedText>
+                        <ThemedText variant="micro" color={colors.textSecondary} numberOfLines={1}>
+                          {stat.sub}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
                 </Card>
               ))
             )}
