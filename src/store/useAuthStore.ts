@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getDatabase, resetLocalUserTables } from '@/database/sqlite/client';
 import { userRepository } from '@/database/repositories/userRepository';
 import { getSupabaseClient, isSupabaseConfigured } from '@/services/supabase';
+import { syncService } from '@/services/syncService';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import type { ThemePreference, UserProfile } from '@/types/models';
 import { getDeviceTimezone } from '@/utils/dates';
@@ -25,7 +26,12 @@ interface AuthState {
   signOut: () => Promise<void>;
   continueOfflineLocal: (displayName?: string) => Promise<void>;
   updateProfile: (
-    updates: Partial<Pick<UserProfile, 'displayName' | 'preferredUnit' | 'heightCm' | 'timezone'>>
+    updates: Partial<
+      Pick<
+        UserProfile,
+        'displayName' | 'username' | 'shareStatsWithBros' | 'preferredUnit' | 'heightCm' | 'timezone'
+      >
+    >
   ) => Promise<void>;
   saveThemePreference: (theme: ThemePreference) => Promise<void>;
   deleteLocalAndRemoteAccount: () => Promise<void>;
@@ -68,7 +74,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (data.session?.user) {
           const authUser = data.session.user;
           let profile = await userRepository.getById(authUser.id);
-          if (!profile) {
+          if (!profile || !profile.username) {
             const { data: remoteProfile } = await supabase
               .from('users')
               .select('*')
@@ -81,6 +87,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                   id: remoteProfile.id,
                   email: remoteProfile.email,
                   displayName: remoteProfile.display_name,
+                  username: remoteProfile.username ?? null,
+                  shareStatsWithBros: remoteProfile.share_stats_with_bros ?? true,
                   preferredUnit: remoteProfile.preferred_unit,
                   heightCm: remoteProfile.height_cm,
                   timezone: remoteProfile.timezone,
@@ -89,7 +97,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 },
                 false
               );
-            } else {
+            } else if (!profile) {
               profile = await userRepository.ensureLocalProfile({
                 id: authUser.id,
                 email: authUser.email ?? '',
@@ -141,6 +149,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               id: remoteProfile.id,
               email: remoteProfile.email,
               displayName: remoteProfile.display_name,
+              username: remoteProfile.username ?? null,
+              shareStatsWithBros: remoteProfile.share_stats_with_bros ?? true,
               preferredUnit: remoteProfile.preferred_unit,
               heightCm: remoteProfile.height_cm,
               timezone: remoteProfile.timezone,
@@ -235,6 +245,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const updated = await userRepository.updateProfile(current.id, updates);
     if (updated) {
       set({ user: updated });
+      if (!get().isOfflineMode) {
+        void syncService.syncNow(current.id);
+      }
     }
   },
 

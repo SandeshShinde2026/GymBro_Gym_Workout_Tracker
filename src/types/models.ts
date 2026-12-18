@@ -43,6 +43,8 @@ export interface UserProfile {
   id: string;
   email: string;
   displayName: string;
+  username: string | null;
+  shareStatsWithBros: boolean;
   preferredUnit: WeightUnit;
   heightCm: number | null;
   timezone: string;
@@ -261,4 +263,110 @@ export interface PRChange {
   workoutSetId: string;
   exerciseId: string;
   achievedAt: string;
+}
+
+export type GymBroRange = '7d' | '30d' | '90d' | 'all';
+
+export type LeaderboardMetric =
+  | 'overall'
+  | 'strength'
+  | 'volume'
+  | 'consistency'
+  | 'progression';
+
+export type BroRelationStatus =
+  | 'none'
+  | 'pending_sent'
+  | 'pending_received'
+  | 'accepted'
+  | 'rejected';
+
+export interface GymBroSearchResult {
+  userId: string;
+  displayName: string;
+  username: string | null;
+  friendshipId: string | null;
+  relationStatus: BroRelationStatus;
+}
+
+export interface GymBroConnection {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  username: string | null;
+  shareStatsWithBros: boolean;
+  status: 'pending' | 'accepted';
+  direction: 'incoming' | 'outgoing' | 'accepted';
+  createdAt: string;
+  respondedAt: string | null;
+}
+
+export interface SquadMemberRawStats {
+  userId: string;
+  displayName: string;
+  username: string | null;
+  isSelf: boolean;
+  workoutsCount: number;
+  totalVolumeKg: number;
+  totalSets: number;
+  currentStreak: number;
+  prCount: number;
+  big3TotalKg: number;
+  latestBodyweightKg: number | null;
+  avgProgressionPct: number;
+}
+
+export interface RankedLeaderboardEntry extends SquadMemberRawStats {
+  rank: number;
+  compositeScore: number;
+  relativeStrengthRatio: number | null;
+  metricValue: number;
+  percentOfLeader: number;
+}
+
+export interface MuscleSplitComparison {
+  category: string;
+  myVolumeKg: number;
+  broVolumeKg: number;
+  mySets: number;
+  broSets: number;
+}
+
+export interface ExerciseBattleRow {
+  exerciseId: string;
+  exerciseName: string;
+  category: string;
+  equipment: string;
+  isCommon: boolean;
+  myMaxWeightKg: number;
+  myBestE1rmKg: number;
+  myMaxReps: number;
+  myTotalVolumeKg: number;
+  mySetsCount: number;
+  broMaxWeightKg: number;
+  broBestE1rmKg: number;
+  broMaxReps: number;
+  broTotalVolumeKg: number;
+  broSetsCount: number;
+}
+
+export interface HeadToHeadComparison {
+  bro: {
+    userId: string;
+    displayName: string;
+    username: string | null;
+    shareStatsWithBros: boolean;
+  };
+  mySummary: SquadMemberRawStats | null;
+  broSummary: SquadMemberRawStats | null;
+  muscleSplit: MuscleSplitComparison[];
+  exerciseBattles: ExerciseBattleRow[];
+}
+
+export interface BroTimelinePoint {
+  workoutDate: string;
+  myBestE1rmKg: number | null;
+  broBestE1rmKg: number | null;
+  myMaxWeightKg: number | null;
+  broMaxWeightKg: number | null;
 }

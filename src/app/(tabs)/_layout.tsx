@@ -74,6 +74,19 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="bros"
+        options={{
+          title: 'Bros',
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name="people-outline"
+              size={size}
+              color={focused ? colors.accent : colors.textSecondary}
+            />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

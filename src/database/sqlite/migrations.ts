@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { SEEDED_EXERCISES } from '@/database/seeds/exercises';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 async function seedBuiltInExercises(db: SQLiteDatabase): Promise<void> {
   const now = new Date().toISOString();
@@ -239,6 +239,20 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_exercises_equipment ON exercises(equipment);
     `);
     await seedBuiltInExercises(db);
+    await db.execAsync(`PRAGMA user_version = 3;`);
+  }
+
+  if (currentVersion < 4) {
+    const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(users);`);
+    const names = new Set(cols.map((c) => c.name));
+    if (!names.has('username')) {
+      await db.execAsync(`ALTER TABLE users ADD COLUMN username TEXT;`);
+    }
+    if (!names.has('share_stats_with_bros')) {
+      await db.execAsync(
+        `ALTER TABLE users ADD COLUMN share_stats_with_bros INTEGER NOT NULL DEFAULT 1;`
+      );
+    }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }
 }

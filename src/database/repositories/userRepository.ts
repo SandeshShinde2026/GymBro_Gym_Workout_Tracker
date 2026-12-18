@@ -7,6 +7,8 @@ interface UserRow {
   id: string;
   email: string;
   display_name: string;
+  username?: string | null;
+  share_stats_with_bros?: number | null;
   preferred_unit: WeightUnit;
   height_cm: number | null;
   timezone: string;
@@ -19,6 +21,8 @@ function mapUserRow(row: UserRow): UserProfile {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    username: row.username ?? null,
+    shareStatsWithBros: row.share_stats_with_bros !== 0,
     preferredUnit: row.preferred_unit === 'lbs' ? 'lbs' : 'kg',
     heightCm: row.height_cm,
     timezone: row.timezone || 'UTC',
@@ -37,11 +41,13 @@ export const userRepository = {
   async upsertLocal(profile: UserProfile, enqueueSync = true): Promise<UserProfile> {
     const db = await getDatabase();
     await db.runAsync(
-      `INSERT INTO users (id, email, display_name, preferred_unit, height_cm, timezone, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO users (id, email, display_name, username, share_stats_with_bros, preferred_unit, height_cm, timezone, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          email = excluded.email,
          display_name = excluded.display_name,
+         username = excluded.username,
+         share_stats_with_bros = excluded.share_stats_with_bros,
          preferred_unit = excluded.preferred_unit,
          height_cm = excluded.height_cm,
          timezone = excluded.timezone,
@@ -50,6 +56,8 @@ export const userRepository = {
         profile.id,
         profile.email,
         profile.displayName,
+        profile.username,
+        profile.shareStatsWithBros ? 1 : 0,
         profile.preferredUnit,
         profile.heightCm,
         profile.timezone,
@@ -63,6 +71,8 @@ export const userRepository = {
         id: profile.id,
         email: profile.email,
         display_name: profile.displayName,
+        username: profile.username,
+        share_stats_with_bros: profile.shareStatsWithBros,
         preferred_unit: profile.preferredUnit,
         height_cm: profile.heightCm,
         timezone: profile.timezone,
@@ -78,14 +88,20 @@ export const userRepository = {
     id: string;
     email: string;
     displayName?: string;
+    username?: string | null;
   }): Promise<UserProfile> {
     const existing = await this.getById(params.id);
     if (existing) return existing;
     const now = nowUTCISO();
+    const rawSlug = (params.email.split('@')[0] || 'athlete')
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '');
     const profile: UserProfile = {
       id: params.id,
       email: params.email,
       displayName: params.displayName || params.email.split('@')[0] || 'Athlete',
+      username: params.username !== undefined ? params.username : rawSlug || 'athlete',
+      shareStatsWithBros: true,
       preferredUnit: 'kg',
       heightCm: null,
       timezone: getDeviceTimezone(),
@@ -97,7 +113,12 @@ export const userRepository = {
 
   async updateProfile(
     userId: string,
-    updates: Partial<Pick<UserProfile, 'displayName' | 'preferredUnit' | 'heightCm' | 'timezone'>>
+    updates: Partial<
+      Pick<
+        UserProfile,
+        'displayName' | 'username' | 'shareStatsWithBros' | 'preferredUnit' | 'heightCm' | 'timezone'
+      >
+    >
   ): Promise<UserProfile | null> {
     const existing = await this.getById(userId);
     if (!existing) return null;

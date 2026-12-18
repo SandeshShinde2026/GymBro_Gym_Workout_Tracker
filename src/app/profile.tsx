@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ScreenContainer, ThemedText } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuthStore } from '@/store/useAuthStore';
+import { isValidUsername, normalizeUsername } from '@/services/comparisonMetrics';
 import type { WeightUnit } from '@/types/models';
 
 const COMMON_TIMEZONES = [
@@ -27,6 +28,8 @@ export default function ProfileScreen() {
   const updateProfile = useAuthStore((s) => s.updateProfile);
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
+  const [username, setUsername] = useState(user?.username ?? '');
+  const [shareStatsWithBros, setShareStatsWithBros] = useState(user?.shareStatsWithBros ?? true);
   const [preferredUnit, setPreferredUnit] = useState<WeightUnit>(user?.preferredUnit ?? 'kg');
   const [heightCm, setHeightCm] = useState(user?.heightCm ? String(user.heightCm) : '');
   const [timezone, setTimezone] = useState(user?.timezone ?? 'UTC');
@@ -38,6 +41,14 @@ export default function ProfileScreen() {
       Alert.alert('Invalid Name', 'Please enter at least 2 characters.');
       return;
     }
+    const cleanUsername = normalizeUsername(username);
+    if (username.trim().length > 0 && !isValidUsername(cleanUsername)) {
+      Alert.alert(
+        'Invalid Username',
+        'Username must be 3–24 characters using only letters, numbers, and underscores.'
+      );
+      return;
+    }
     const parsedHeight = heightCm.trim() ? Number(heightCm) : null;
     if (parsedHeight !== null && (!Number.isFinite(parsedHeight) || parsedHeight <= 0)) {
       Alert.alert('Invalid Height', 'Enter height in cm as a positive number.');
@@ -47,6 +58,8 @@ export default function ProfileScreen() {
     try {
       await updateProfile({
         displayName: trimmedName,
+        username: cleanUsername || user?.username || null,
+        shareStatsWithBros,
         preferredUnit,
         heightCm: parsedHeight,
         timezone,
@@ -93,6 +106,35 @@ export default function ProfileScreen() {
           onChangeText={setDisplayName}
           placeholder="Athlete"
         />
+        <Input
+          label="GymBro Handle (@username)"
+          value={username}
+          onChangeText={(text) => setUsername(text.replace(/^@+/, '').toLowerCase())}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="e.g. sandesh_lifts"
+        />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: 4,
+            gap: spacing.md,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <ThemedText variant="subheadline">Share Stats with Gym Bros</ThemedText>
+            <ThemedText variant="caption" color={colors.textSecondary}>
+              Allow accepted Gym Bros to compare your workouts, PRs, and streaks.
+            </ThemedText>
+          </View>
+          <Switch
+            value={shareStatsWithBros}
+            onValueChange={setShareStatsWithBros}
+            trackColor={{ false: colors.border, true: colors.accent }}
+          />
+        </View>
         <Input
           label="Height (cm)"
           value={heightCm}
