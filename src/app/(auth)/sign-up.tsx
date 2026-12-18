@@ -4,6 +4,7 @@ import { Link, router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { GymBroLogo } from '@/components/GymBroLogo';
 import { Button, Card, Input, ScreenContainer, ThemedText } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -52,8 +53,11 @@ export default function SignUpScreen() {
 
   return (
     <ScreenContainer scroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: spacing.xl }}>
-      <View style={{ gap: spacing.xs }}>
-        <ThemedText variant="largeTitle">Create Account</ThemedText>
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <GymBroLogo size={44} framed />
+          <ThemedText variant="largeTitle">Create Account</ThemedText>
+        </View>
         <ThemedText variant="body" color={colors.textSecondary}>
           Track sets, crush personal records, and sync across devices.
         </ThemedText>

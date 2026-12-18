@@ -4,6 +4,7 @@ import { Link, router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { GymBroLogo } from '@/components/GymBroLogo';
 import { Button, Card, Input, ScreenContainer, ThemedText } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -50,8 +51,11 @@ export default function SignInScreen() {
 
   return (
     <ScreenContainer scroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: spacing.xl }}>
-      <View style={{ gap: spacing.xs }}>
-        <ThemedText variant="largeTitle">GymBro</ThemedText>
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <GymBroLogo size={46} framed />
+          <ThemedText variant="largeTitle">GymBro</ThemedText>
+        </View>
         <ThemedText variant="body" color={colors.textSecondary}>
           Your personal digital strength journal. Every rep counts.
         </ThemedText>
