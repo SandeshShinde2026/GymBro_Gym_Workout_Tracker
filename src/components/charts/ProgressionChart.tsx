@@ -1,0 +1,181 @@
+import React, { useMemo, useState } from 'react';
+import { LayoutChangeEvent, View } from 'react-native';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import { ThemedText } from '@/components/ui';
+import { useTheme } from '@/theme/ThemeProvider';
+import { formatShortDate } from '@/utils/dates';
+
+export interface ChartPoint {
+  date: string;
+  value: number;
+}
+
+export function ProgressionChart({
+  data,
+  unitLabel,
+  color,
+  height = 190,
+}: {
+  data: ChartPoint[];
+  unitLabel: string;
+  color?: string;
+  height?: number;
+}) {
+  const { colors, spacing } = useTheme();
+  const [width, setWidth] = useState(320);
+  const strokeColor = color ?? colors.accent;
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w > 0 && w !== width) setWidth(w);
+  };
+
+  const chart = useMemo(() => {
+    if (data.length === 0) return null;
+    const padLeft = 44;
+    const padRight = 16;
+    const padTop = 18;
+    const padBottom = 28;
+    const plotW = Math.max(40, width - padLeft - padRight);
+    const plotH = Math.max(40, height - padTop - padBottom);
+
+    const values = data.map((d) => d.value);
+    const rawMin = Math.min(...values);
+    const rawMax = Math.max(...values);
+    const span = rawMax - rawMin || Math.max(1, rawMax * 0.2);
+    const minVal = Math.max(0, rawMin - span * 0.12);
+    const maxVal = rawMax + span * 0.12;
+    const range = maxVal - minVal || 1;
+
+    const coords = data.map((pt, idx) => {
+      const x =
+        data.length === 1
+          ? padLeft + plotW / 2
+          : padLeft + (idx / (data.length - 1)) * plotW;
+      const y = padTop + plotH - ((pt.value - minVal) / range) * plotH;
+      return { x, y, ...pt };
+    });
+
+    const linePath = coords
+      .map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+      .join(' ');
+
+    const areaPath =
+      coords.length > 1
+        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+        : '';
+
+    const yTicks = [0, 0.5, 1].map((t) => {
+      const val = minVal + (1 - t) * range;
+      const y = padTop + t * plotH;
+      return { y, label: Number.isInteger(val) ? String(val) : val.toFixed(1) };
+    });
+
+    return { coords, linePath, areaPath, yTicks, padLeft, padTop, plotW, plotH };
+  }, [data, height, width]);
+
+  if (data.length === 0) {
+    return (
+      <View
+        style={{
+          height,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: spacing.lg,
+        }}
+      >
+        <ThemedText variant="subheadline" color={colors.textSecondary}>
+          Log completed workouts to see your progression graph.
+        </ThemedText>
+      </View>
+    );
+  }
+
+  return (
+    <View onLayout={onLayout} style={{ width: '100%' }}>
+      {chart ? (
+        <Svg width={width} height={height}>
+          <Defs>
+            <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={strokeColor} stopOpacity={0.24} />
+              <Stop offset="100%" stopColor={strokeColor} stopOpacity={0.01} />
+            </LinearGradient>
+          </Defs>
+
+          {chart.yTicks.map((tick, idx) => (
+            <React.Fragment key={idx}>
+              <Line
+                x1={chart.padLeft}
+                y1={tick.y}
+                x2={chart.padLeft + chart.plotW}
+                y2={tick.y}
+                stroke={colors.divider}
+                strokeDasharray="3 4"
+                strokeWidth={1}
+              />
+              <SvgText
+                x={chart.padLeft - 6}
+                y={tick.y + 4}
+                fontSize={10}
+                fill={colors.textSecondary}
+                textAnchor="end"
+              >
+                {tick.label}
+              </SvgText>
+            </React.Fragment>
+          ))}
+
+          {chart.areaPath ? <Path d={chart.areaPath} fill="url(#areaGrad)" /> : null}
+
+          {chart.coords.length > 1 ? (
+            <Path
+              d={chart.linePath}
+              stroke={strokeColor}
+              strokeWidth={2.5}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : null}
+
+          {chart.coords.map((pt, idx) => (
+            <Circle
+              key={`${pt.date}-${idx}`}
+              cx={pt.x}
+              cy={pt.y}
+              r={chart.coords.length <= 15 ? 4 : 2.5}
+              fill={strokeColor}
+              stroke={colors.background}
+              strokeWidth={1.5}
+            />
+          ))}
+
+          {chart.coords.length >= 1 ? (
+            <>
+              <SvgText
+                x={chart.coords[0].x}
+                y={height - 6}
+                fontSize={10}
+                fill={colors.textSecondary}
+                textAnchor={chart.coords.length === 1 ? 'middle' : 'start'}
+              >
+                {formatShortDate(chart.coords[0].date)}
+              </SvgText>
+              {chart.coords.length > 1 ? (
+                <SvgText
+                  x={chart.coords[chart.coords.length - 1].x}
+                  y={height - 6}
+                  fontSize={10}
+                  fill={colors.textSecondary}
+                  textAnchor="end"
+                >
+                  {formatShortDate(chart.coords[chart.coords.length - 1].date)} ({unitLabel})
+                </SvgText>
+              ) : null}
+            </>
+          ) : null}
+        </Svg>
+      ) : null}
+    </View>
+  );
+}

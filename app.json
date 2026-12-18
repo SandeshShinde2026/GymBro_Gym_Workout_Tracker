@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "GymBro",
+    "slug": "gymbro-workout-tracker",
+    "owner": "sandyshinde2026s-team",
+    "scheme": "gymbro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gymbro.workouttracker"
+    },
+    "android": {
+      "package": "com.gymbro.workouttracker",
+      "adaptiveIcon": {
+        "backgroundColor": "#2F6BFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F6BFF"
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "12effa9e-2ba8-4215-a381-9ca6d63ec66e"
+      }
+    }
+  }
+}

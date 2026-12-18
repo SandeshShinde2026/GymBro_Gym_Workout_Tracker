@@ -1,0 +1,709 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  ScreenContainer,
+  ThemedText,
+} from '@/components/ui';
+import { ProgressionChart, type ChartPoint } from '@/components/charts/ProgressionChart';
+import {
+  analyticsRepository,
+  type PeriodTrainingStats,
+} from '@/database/repositories/analyticsRepository';
+import { bodyWeightRepository } from '@/database/repositories/bodyWeightRepository';
+import { exerciseRepository } from '@/database/repositories/exerciseRepository';
+import { goalRepository } from '@/database/repositories/goalRepository';
+import { prRepository } from '@/database/repositories/prRepository';
+import { calculateGoalProgressPercent } from '@/services/goalEvaluationService';
+import { syncService } from '@/services/syncService';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useTheme } from '@/theme/ThemeProvider';
+import type {
+  AnalyticsRange,
+  BodyWeightEntry,
+  Exercise,
+  FitnessGoal,
+  GoalType,
+  PersonalRecordWithExercise,
+} from '@/types/models';
+import { formatShortDate, getLocalDateISO } from '@/utils/dates';
+import { formatVolume, formatWeight, toCanonicalKg, toDisplayWeight } from '@/utils/units';
+
+const BW_RANGES: Array<{ key: AnalyticsRange; label: string }> = [
+  { key: '7d', label: '7D' },
+  { key: '30d', label: '30D' },
+  { key: '3m', label: '3M' },
+  { key: '6m', label: '6M' },
+  { key: '1y', label: '1Y' },
+  { key: 'all', label: 'All' },
+];
+
+const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
+
+export default function ProgressTabScreen() {
+  const { colors, radius, spacing } = useTheme();
+  const user = useAuthStore((s) => s.user);
+
+  const [section, setSection] = useState<'stats' | 'prs' | 'goals' | 'weight'>('stats');
+  const [periodDays, setPeriodDays] = useState<7 | 30>(7);
+  const [periodStats, setPeriodStats] = useState<PeriodTrainingStats | null>(null);
+  const [allPRs, setAllPRs] = useState<PersonalRecordWithExercise[]>([]);
+  const [goals, setGoals] = useState<FitnessGoal[]>([]);
+  const [bwEntries, setBwEntries] = useState<BodyWeightEntry[]>([]);
+  const [bwRange, setBwRange] = useState<AnalyticsRange>('3m');
+  const [bwInput, setBwInput] = useState('');
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+
+  // Goal creation modal state
+  const [goalModal, setGoalModal] = useState(false);
+  const [goalType, setGoalType] = useState<GoalType>('exercise_weight');
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalTarget, setGoalTarget] = useState('');
+  const [goalStart, setGoalStart] = useState('0');
+  const [goalExerciseId, setGoalExerciseId] = useState<string>('');
+  const [goalMuscle, setGoalMuscle] = useState('Back');
+  const [goalTargetDate, setGoalTargetDate] = useState('');
+
+  const todayISO = user ? getLocalDateISO(new Date(), user.timezone) : getLocalDateISO();
+  const unit = user?.preferredUnit ?? 'kg';
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    await goalRepository.refreshGoalsProgress(user.id, user.timezone);
+    const [stats, prs, goalList, bw, exList] = await Promise.all([
+      analyticsRepository.getPeriodStats(user.id, periodDays, todayISO),
+      prRepository.listAllWithExercise(user.id),
+      goalRepository.list(user.id),
+      bodyWeightRepository.list(user.id, bwRange, todayISO),
+      exerciseRepository.list({ userId: user.id }),
+    ]);
+    setPeriodStats(stats);
+    setAllPRs(prs);
+    setGoals(goalList);
+    setBwEntries(bw);
+    setExercises(exList);
+    if (!goalExerciseId && exList.length > 0) {
+      setGoalExerciseId(exList[0].id);
+    }
+  }, [user, periodDays, todayISO, bwRange, goalExerciseId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
+
+  useEffect(() => {
+    void load();
+  }, [periodDays, bwRange, load]);
+
+  const bwChartData = useMemo<ChartPoint[]>(() => {
+    return [...bwEntries]
+      .reverse()
+      .map((e) => ({
+        date: e.recordedAt.slice(0, 10),
+        value: toDisplayWeight(e.weight, unit, 1),
+      }));
+  }, [bwEntries, unit]);
+
+  const bwDelta = useMemo(() => {
+    if (bwEntries.length < 2) return null;
+    const latest = bwEntries[0].weight;
+    const oldest = bwEntries[bwEntries.length - 1].weight;
+    return latest - oldest;
+  }, [bwEntries]);
+
+  const handleLogBodyWeight = async () => {
+    if (!user) return;
+    const parsed = parseFloat(bwInput);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      Alert.alert('Invalid Weight', `Enter a positive body weight in ${unit}.`);
+      return;
+    }
+    const kg = toCanonicalKg(parsed, unit);
+    await bodyWeightRepository.addEntry(user.id, kg);
+    setBwInput('');
+    await goalRepository.refreshGoalsProgress(user.id, user.timezone);
+    void syncService.syncNow(user.id);
+    await load();
+  };
+
+  const handleCreateGoal = async () => {
+    if (!user) return;
+    const targetNum = parseFloat(goalTarget);
+    const startNum = parseFloat(goalStart) || 0;
+    if (!goalTitle.trim()) {
+      Alert.alert('Missing Title', 'Give your goal a clear name.');
+      return;
+    }
+    if (!Number.isFinite(targetNum) || targetNum <= 0) {
+      Alert.alert('Invalid Target', 'Enter a positive target value.');
+      return;
+    }
+
+    const isWeightGoal = goalType === 'exercise_weight' || goalType === 'body_weight';
+    const canonicalTarget = isWeightGoal ? toCanonicalKg(targetNum, unit) : targetNum;
+    const canonicalStart = isWeightGoal ? toCanonicalKg(startNum, unit) : startNum;
+
+    await goalRepository.create({
+      userId: user.id,
+      title: goalTitle.trim(),
+      goalType,
+      exerciseId:
+        goalType === 'exercise_weight' || goalType === 'exercise_reps'
+          ? goalExerciseId || null
+          : null,
+      muscleGroup: goalType === 'muscle_frequency' ? goalMuscle : null,
+      startingValue: canonicalStart,
+      targetValue: canonicalTarget,
+      currentValue: canonicalStart,
+      targetDate: goalTargetDate.trim() || null,
+    });
+    await goalRepository.refreshGoalsProgress(user.id, user.timezone);
+    void syncService.syncNow(user.id);
+    setGoalModal(false);
+    setGoalTitle('');
+    setGoalTarget('');
+    setGoalStart('0');
+    setGoalTargetDate('');
+    await load();
+  };
+
+  const formatGoalValue = (g: FitnessGoal, val: number) => {
+    if (g.goalType === 'exercise_weight' || g.goalType === 'body_weight') {
+      return formatWeight(val, unit);
+    }
+    if (g.goalType === 'exercise_reps') return `${Math.round(val)} reps`;
+    if (g.goalType === 'monthly_workouts') return `${Math.round(val)} sessions`;
+    return `${Math.round(val)}x / wk`;
+  };
+
+  const maxMuscleSets = useMemo(() => {
+    if (!periodStats || periodStats.muscleBreakdown.length === 0) return 1;
+    return Math.max(...periodStats.muscleBreakdown.map((m) => m.sets), 1);
+  }, [periodStats]);
+
+  if (!user) return null;
+
+  return (
+    <ScreenContainer>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.md,
+          paddingBottom: spacing.xxxl,
+          gap: spacing.lg,
+        }}
+      >
+        <ThemedText variant="largeTitle">Progress</ThemedText>
+
+        {/* Segment Switcher */}
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: colors.surface,
+            borderRadius: radius.md,
+            padding: 4,
+            gap: 4,
+          }}
+        >
+          {(
+            [
+              { key: 'stats', label: 'Stats' },
+              { key: 'prs', label: 'PRs' },
+              { key: 'goals', label: 'Goals' },
+              { key: 'weight', label: 'Weight' },
+            ] as const
+          ).map((t) => {
+            const active = section === t.key;
+            return (
+              <Pressable
+                key={t.key}
+                onPress={() => setSection(t.key)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  borderRadius: radius.sm,
+                  alignItems: 'center',
+                  backgroundColor: active ? colors.surfaceElevated : 'transparent',
+                }}
+              >
+                <ThemedText
+                  variant="subheadline"
+                  color={active ? colors.textPrimary : colors.textSecondary}
+                >
+                  {t.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* 1. Weekly & Monthly Stats */}
+        {section === 'stats' && periodStats ? (
+          <View style={{ gap: spacing.lg }}>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              {([7, 30] as const).map((d) => {
+                const selected = periodDays === d;
+                return (
+                  <Pressable
+                    key={d}
+                    onPress={() => setPeriodDays(d)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 9,
+                      borderRadius: radius.md,
+                      alignItems: 'center',
+                      backgroundColor: selected ? colors.accent : colors.surface,
+                    }}
+                  >
+                    <ThemedText
+                      variant="subheadline"
+                      color={selected ? colors.onAccent : colors.textSecondary}
+                    >
+                      Last {d} Days
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  Workouts
+                </ThemedText>
+                <ThemedText variant="title1">{periodStats.totalSessions}</ThemedText>
+              </Card>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  Total Volume
+                </ThemedText>
+                <ThemedText variant="title2">
+                  {formatVolume(periodStats.totalVolumeKg, unit)}
+                </ThemedText>
+              </Card>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  Completed Sets
+                </ThemedText>
+                <ThemedText variant="title1">{periodStats.totalCompletedSets}</ThemedText>
+              </Card>
+              <Card style={{ width: '48.5%', gap: 4 }}>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  Avg Duration
+                </ThemedText>
+                <ThemedText variant="title1">{periodStats.averageDurationMinutes}m</ThemedText>
+              </Card>
+            </View>
+
+            <Card style={{ gap: spacing.md }}>
+              <ThemedText variant="headline">Muscle Group Breakdown</ThemedText>
+              {periodStats.muscleBreakdown.length === 0 ? (
+                <ThemedText variant="subheadline" color={colors.textSecondary}>
+                  Complete workouts in this period to view muscle distribution.
+                </ThemedText>
+              ) : (
+                periodStats.muscleBreakdown.map((m) => (
+                  <View key={m.category} style={{ gap: 6 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <ThemedText variant="bodyMedium">{m.category}</ThemedText>
+                      <ThemedText variant="caption" color={colors.textSecondary}>
+                        {m.sets} sets · {formatVolume(m.volumeKg, unit)}
+                      </ThemedText>
+                    </View>
+                    <View
+                      style={{
+                        height: 8,
+                        borderRadius: radius.pill,
+                        backgroundColor: colors.background,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <View
+                        style={{
+                          height: '100%',
+                          width: `${Math.round((m.sets / maxMuscleSets) * 100)}%`,
+                          backgroundColor: colors.accent,
+                          borderRadius: radius.pill,
+                        }}
+                      />
+                    </View>
+                  </View>
+                ))
+              )}
+            </Card>
+          </View>
+        ) : null}
+
+        {/* 2. Personal Records */}
+        {section === 'prs' ? (
+          <View style={{ gap: spacing.md }}>
+            {allPRs.length === 0 ? (
+              <EmptyState
+                title="No Personal Records Yet"
+                description="Complete working sets during a workout to record your personal bests."
+              />
+            ) : (
+              allPRs.map((pr) => (
+                <Card
+                  key={pr.id}
+                  onPress={() =>
+                    router.push({ pathname: '/exercises/[id]', params: { id: pr.exerciseId } })
+                  }
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <ThemedText variant="bodyMedium">{pr.exerciseName}</ThemedText>
+                    <ThemedText variant="caption" color={colors.textSecondary}>
+                      {pr.recordType.replace('_', ' ').toUpperCase()} ·{' '}
+                      {formatWeight(pr.weight, unit)} × {pr.reps} · {pr.achievedAt.slice(0, 10)}
+                    </ThemedText>
+                  </View>
+                  <Badge
+                    label={
+                      pr.recordType === 'max_reps'
+                        ? `${pr.value} reps`
+                        : pr.recordType === 'best_volume'
+                          ? formatVolume(pr.value, unit)
+                          : formatWeight(pr.value, unit)
+                    }
+                    tone="success"
+                  />
+                </Card>
+              ))
+            )}
+          </View>
+        ) : null}
+
+        {/* 3. Fitness Goals */}
+        {section === 'goals' ? (
+          <View style={{ gap: spacing.md }}>
+            <Button title="+ Create Fitness Goal" onPress={() => setGoalModal(true)} />
+            {goals.length === 0 ? (
+              <EmptyState
+                title="Set Your First Goal"
+                description="Track strength milestones, monthly workouts, or body weight targets."
+              />
+            ) : (
+              goals.map((g) => {
+                const pct = calculateGoalProgressPercent(g);
+                return (
+                  <Card key={g.id} style={{ gap: spacing.sm }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <ThemedText variant="headline" style={{ flex: 1 }}>
+                        {g.title}
+                      </ThemedText>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Badge
+                          label={g.status === 'achieved' ? 'Achieved' : `${pct}%`}
+                          tone={g.status === 'achieved' ? 'success' : 'accent'}
+                        />
+                        <Pressable
+                          onPress={() =>
+                            void goalRepository.delete(g.id, user.id).then(load)
+                          }
+                        >
+                          <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+                        </Pressable>
+                      </View>
+                    </View>
+
+                    <View
+                      style={{
+                        height: 8,
+                        backgroundColor: colors.background,
+                        borderRadius: radius.pill,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <View
+                        style={{
+                          height: '100%',
+                          width: `${pct}%`,
+                          backgroundColor: g.status === 'achieved' ? colors.success : colors.accent,
+                        }}
+                      />
+                    </View>
+
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <ThemedText variant="caption" color={colors.textSecondary}>
+                        Current: {formatGoalValue(g, g.currentValue)}
+                      </ThemedText>
+                      <ThemedText variant="caption" color={colors.textSecondary}>
+                        Target: {formatGoalValue(g, g.targetValue)}
+                        {g.targetDate ? ` · by ${g.targetDate}` : ''}
+                      </ThemedText>
+                    </View>
+                  </Card>
+                );
+              })
+            )}
+          </View>
+        ) : null}
+
+        {/* 4. Body Weight Tracking */}
+        {section === 'weight' ? (
+          <View style={{ gap: spacing.lg }}>
+            <Card style={{ gap: spacing.md }}>
+              <ThemedText variant="headline">Log Body Weight</ThemedText>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+                <TextInput
+                  value={bwInput}
+                  onChangeText={setBwInput}
+                  keyboardType="decimal-pad"
+                  placeholder={`Weight (${unit})`}
+                  placeholderTextColor={colors.textTertiary}
+                  style={{
+                    flex: 1,
+                    height: 46,
+                    borderRadius: radius.md,
+                    backgroundColor: colors.background,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    paddingHorizontal: spacing.md,
+                    color: colors.textPrimary,
+                    fontSize: 16,
+                  }}
+                />
+                <Button title="Log" onPress={() => void handleLogBodyWeight()} />
+              </View>
+            </Card>
+
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {BW_RANGES.map((r) => {
+                const selected = bwRange === r.key;
+                return (
+                  <Pressable
+                    key={r.key}
+                    onPress={() => setBwRange(r.key)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 7,
+                      borderRadius: radius.sm,
+                      alignItems: 'center',
+                      backgroundColor: selected ? colors.accent : colors.surface,
+                    }}
+                  >
+                    <ThemedText
+                      variant="caption"
+                      color={selected ? colors.onAccent : colors.textSecondary}
+                    >
+                      {r.label}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Card style={{ gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <ThemedText variant="headline">Body Weight Trend</ThemedText>
+                {bwDelta !== null ? (
+                  <Badge
+                    label={`${bwDelta >= 0 ? '+' : ''}${toDisplayWeight(bwDelta, unit, 1)} ${unit}`}
+                    tone={bwDelta === 0 ? 'neutral' : 'accent'}
+                  />
+                ) : null}
+              </View>
+              <ProgressionChart data={bwChartData} unitLabel={unit} color={colors.success} />
+            </Card>
+
+            {bwEntries.length > 0 ? (
+              <Card style={{ gap: spacing.sm }}>
+                <ThemedText variant="headline">Measurements</ThemedText>
+                {bwEntries.map((e) => (
+                  <View
+                    key={e.id}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingVertical: 4,
+                    }}
+                  >
+                    <View>
+                      <ThemedText variant="bodyMedium">{formatWeight(e.weight, unit)}</ThemedText>
+                      <ThemedText variant="caption" color={colors.textSecondary}>
+                        {formatShortDate(e.recordedAt.slice(0, 10))}
+                      </ThemedText>
+                    </View>
+                    <Pressable
+                      onPress={() =>
+                        void bodyWeightRepository.deleteEntry(e.id, user.id).then(load)
+                      }
+                    >
+                      <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+                    </Pressable>
+                  </View>
+                ))}
+              </Card>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Create Goal Modal */}
+      <Modal visible={goalModal} animationType="slide" onRequestClose={() => setGoalModal(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+          <ScrollView
+            contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 40 }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <ThemedText variant="title2">New Fitness Goal</ThemedText>
+              <Pressable onPress={() => setGoalModal(false)}>
+                <Ionicons name="close" size={24} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <ThemedText variant="subheadline" color={colors.textSecondary}>
+              Goal Type
+            </ThemedText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(
+                [
+                  { key: 'exercise_weight', label: 'Exercise Weight' },
+                  { key: 'exercise_reps', label: 'Exercise Reps' },
+                  { key: 'monthly_workouts', label: 'Monthly Sessions' },
+                  { key: 'muscle_frequency', label: 'Muscle / Week' },
+                  { key: 'body_weight', label: 'Body Weight' },
+                ] as const
+              ).map((t) => (
+                <Pressable
+                  key={t.key}
+                  onPress={() => setGoalType(t.key)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: radius.pill,
+                    backgroundColor: goalType === t.key ? colors.accent : colors.surface,
+                  }}
+                >
+                  <ThemedText
+                    variant="caption"
+                    color={goalType === t.key ? colors.onAccent : colors.textSecondary}
+                  >
+                    {t.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </View>
+
+            <Input
+              label="Goal Name"
+              placeholder="e.g., Reach 60 kg Bench Press"
+              value={goalTitle}
+              onChangeText={setGoalTitle}
+            />
+
+            {(goalType === 'exercise_weight' || goalType === 'exercise_reps') &&
+            exercises.length > 0 ? (
+              <View style={{ gap: 6 }}>
+                <ThemedText variant="subheadline" color={colors.textSecondary}>
+                  Exercise
+                </ThemedText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {exercises.slice(0, 20).map((ex) => (
+                    <Pressable
+                      key={ex.id}
+                      onPress={() => setGoalExerciseId(ex.id)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: radius.pill,
+                        backgroundColor:
+                          goalExerciseId === ex.id ? colors.accentSoft : colors.surface,
+                        borderWidth: 1,
+                        borderColor: goalExerciseId === ex.id ? colors.accent : 'transparent',
+                      }}
+                    >
+                      <ThemedText
+                        variant="caption"
+                        color={goalExerciseId === ex.id ? colors.accent : colors.textSecondary}
+                      >
+                        {ex.name}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {goalType === 'muscle_frequency' ? (
+              <View style={{ gap: 6 }}>
+                <ThemedText variant="subheadline" color={colors.textSecondary}>
+                  Muscle Group
+                </ThemedText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {MUSCLE_GROUPS.map((m) => (
+                    <Pressable
+                      key={m}
+                      onPress={() => setGoalMuscle(m)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: radius.pill,
+                        backgroundColor: goalMuscle === m ? colors.accentSoft : colors.surface,
+                      }}
+                    >
+                      <ThemedText
+                        variant="caption"
+                        color={goalMuscle === m ? colors.accent : colors.textSecondary}
+                      >
+                        {m}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Input
+                label={`Starting (${goalType === 'exercise_weight' || goalType === 'body_weight' ? unit : 'value'})`}
+                keyboardType="decimal-pad"
+                value={goalStart}
+                onChangeText={setGoalStart}
+                containerStyle={{ flex: 1 }}
+              />
+              <Input
+                label={`Target (${goalType === 'exercise_weight' || goalType === 'body_weight' ? unit : 'value'})`}
+                keyboardType="decimal-pad"
+                value={goalTarget}
+                onChangeText={setGoalTarget}
+                containerStyle={{ flex: 1 }}
+              />
+            </View>
+
+            <Input
+              label="Target Date (optional YYYY-MM-DD)"
+              placeholder="2027-03-01"
+              value={goalTargetDate}
+              onChangeText={setGoalTargetDate}
+            />
+
+            <Button title="Save Goal" size="lg" onPress={() => void handleCreateGoal()} />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+    </ScreenContainer>
+  );
+}
