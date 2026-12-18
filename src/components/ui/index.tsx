@@ -134,6 +134,7 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  textColor,
   style,
   ...rest
 }: Omit<PressableProps, 'style' | 'onPress'> & {
@@ -144,6 +145,7 @@ export function Button({
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
+  textColor?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radius } = useTheme();
@@ -209,7 +211,7 @@ export function Button({
           {icon}
           <Text
             style={{
-              color: textMap[variant],
+              color: textColor ?? textMap[variant],
               fontSize: size === 'sm' ? 14 : 16,
               fontWeight: '600',
             }}

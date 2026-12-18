@@ -872,7 +872,7 @@ export function WorkoutEditor({
 
           <Button
             title={mode === 'active' ? 'Complete Workout' : 'Save Changes'}
-            variant="success"
+            variant="primary"
             size="lg"
             onPress={handleFinish}
           />
@@ -881,6 +881,7 @@ export function WorkoutEditor({
             <Button
               title="Discard Workout"
               variant="ghost"
+              textColor={colors.danger}
               onPress={() => setConfirmAbandon(true)}
             />
           ) : null}
