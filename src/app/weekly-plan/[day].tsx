@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ScreenContainer, ThemedText } from '@/components/ui';
 import { ExercisePickerModal } from '@/components/ExercisePickerModal';
@@ -16,26 +16,50 @@ export default function EditWeeklyPlanDayScreen() {
   const { day } = useLocalSearchParams<{ day: string }>();
   const dayOfWeek = Math.min(6, Math.max(0, Number(day ?? 0)));
   const user = useAuthStore((s) => s.user);
+  const navigation = useNavigation();
 
   const [dayName, setDayName] = useState('');
   const [isRestDay, setIsRestDay] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [initialSnapshot, setInitialSnapshot] = useState<{
+    dayName: string;
+    isRestDay: boolean;
+    exerciseIds: string[];
+  } | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+  const allowExitRef = useRef(false);
 
   useEffect(() => {
     if (!user) return;
     let active = true;
     void weeklyPlanRepository.getDayWithExercises(user.id, dayOfWeek).then((data) => {
       if (!active) return;
+      const loadedExercises = data.exercises.map((e) => e.exercise);
       setDayName(data.dayName);
       setIsRestDay(data.isRestDay);
-      setExercises(data.exercises.map((e) => e.exercise));
+      setExercises(loadedExercises);
+      setInitialSnapshot({
+        dayName: data.dayName,
+        isRestDay: data.isRestDay,
+        exerciseIds: loadedExercises.map((e) => e.id),
+      });
     });
     return () => {
       active = false;
     };
   }, [user, dayOfWeek]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!initialSnapshot) return false;
+    const currentIds = exercises.map((e) => e.id);
+    return (
+      dayName.trim() !== initialSnapshot.dayName.trim() ||
+      isRestDay !== initialSnapshot.isRestDay ||
+      currentIds.length !== initialSnapshot.exerciseIds.length ||
+      currentIds.some((id, idx) => id !== initialSnapshot.exerciseIds[idx])
+    );
+  }, [dayName, exercises, initialSnapshot, isRestDay]);
 
   const moveExercise = (index: number, delta: -1 | 1) => {
     const nextIdx = index + delta;
@@ -64,11 +88,50 @@ export default function EditWeeklyPlanDayScreen() {
         exerciseIds: exercises.map((e) => e.id),
       });
       void syncService.syncNow(user.id);
+      allowExitRef.current = true;
       router.back();
     } finally {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    const nav = navigation as unknown as {
+      addListener: (
+        event: string,
+        cb: (e: { preventDefault: () => void; data: { action: never } }) => void
+      ) => () => void;
+      dispatch: (action: never) => void;
+    };
+    const unsubscribe = nav.addListener('beforeRemove', (e) => {
+      if (allowExitRef.current || !hasUnsavedChanges) {
+        return;
+      }
+      e.preventDefault();
+      Alert.alert(
+        'Save Changes?',
+        `You have unsaved changes for ${WEEKDAY_NAMES[dayOfWeek]}. Save before going back?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: () => {
+              allowExitRef.current = true;
+              nav.dispatch(e.data.action);
+            },
+          },
+          {
+            text: 'Save',
+            onPress: () => {
+              void handleSave();
+            },
+          },
+        ]
+      );
+    });
+    return unsubscribe;
+  }, [dayOfWeek, hasUnsavedChanges, navigation, handleSave]);
 
   if (!user) return null;
 
