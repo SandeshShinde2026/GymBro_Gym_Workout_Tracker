@@ -15,7 +15,8 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gymbro.workouttracker"
+      "bundleIdentifier": "com.gymbro.workouttracker",
+      "appleTeamId": "X6YB2FTD9X"
     },
     "android": {
       "package": "com.gymbro.workouttracker",
