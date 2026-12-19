@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 import { Button, Card, ScreenContainer, ThemedText } from '@/components/ui';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useStepTracker } from '@/hooks/useStepTracker';
 import {
   aggregateStepCalendarMonths,
@@ -20,6 +21,7 @@ const QUICK_GOALS = [5000, 7500, 10000, 12000, 15000];
 
 export default function StepHistoryCalendarScreen() {
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, contentMaxWidth } = useResponsiveLayout();
   const stepTracker = useStepTracker(120);
 
   const [viewMode, setViewMode] = useState<HistoryViewMode>('calendar');
@@ -90,8 +92,10 @@ export default function StepHistoryCalendarScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingTop: spacing.sm,
-          paddingBottom: spacing.md,
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.md,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.divider,
         }}
       >
         <Pressable
@@ -119,7 +123,15 @@ export default function StepHistoryCalendarScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingTop: spacing.lg,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxxl,
+          width: '100%',
+          maxWidth: contentMaxWidth,
+          alignSelf: 'center',
+        }}
       >
         {/* Top Summary Card: Daily Goal, Longest Streak, Best Month */}
         <Card style={{ gap: 12 }}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { stepRepository } from '@/database/repositories/stepRepository';
 import { computeStepSummary, type StepSummaryStats } from '@/services/stepFusion';
@@ -119,15 +119,28 @@ export function useStepTracker(daysHistory = 30) {
     };
   }, [refreshSteps]);
 
-  return {
-    availability,
-    todaySteps,
-    dailyStepGoal,
-    history,
-    summary,
-    syncing,
-    refreshSteps,
-    requestAccess,
-    updateStepGoal,
-  };
+  return useMemo(
+    () => ({
+      availability,
+      todaySteps,
+      dailyStepGoal,
+      history,
+      summary,
+      syncing,
+      refreshSteps,
+      requestAccess,
+      updateStepGoal,
+    }),
+    [
+      availability,
+      dailyStepGoal,
+      history,
+      refreshSteps,
+      requestAccess,
+      summary,
+      syncing,
+      todaySteps,
+      updateStepGoal,
+    ]
+  );
 }

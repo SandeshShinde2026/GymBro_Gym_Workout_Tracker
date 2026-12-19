@@ -1,14 +1,18 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   View,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Card, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
+import Svg, { Circle } from 'react-native-svg';
+import { Card, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useStepTracker } from '@/hooks/useStepTracker';
 import {
   formatRelativeStepSync,
@@ -22,17 +26,21 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { getLocalDateISO } from '@/utils/dates';
 import { hapticLight } from '@/utils/haptics';
 
+const HERO_IMAGE = require('../../../assets/images/step-leaderboard-hero.webp');
+
 const PERIODS: Array<{ key: StepLeaderboardPeriod; label: string; heroTitle: string }> = [
-  { key: 'today', label: 'Today', heroTitle: 'steps today' },
-  { key: 'yesterday', label: 'Yesterday', heroTitle: 'steps yesterday' },
-  { key: 'week', label: 'Week', heroTitle: 'steps this week' },
-  { key: 'month', label: 'Month', heroTitle: 'steps this month' },
+  { key: 'today', label: 'Today', heroTitle: 'STEPS TODAY' },
+  { key: 'yesterday', label: 'Yesterday', heroTitle: 'STEPS YESTERDAY' },
+  { key: 'week', label: 'Week', heroTitle: 'STEPS THIS WEEK' },
+  { key: 'month', label: 'Month', heroTitle: 'STEPS THIS MONTH' },
 ];
 
 export default function GymBroStepsLeaderboardScreen() {
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, contentMaxWidth } = useResponsiveLayout();
   const user = useAuthStore((s) => s.user);
   const stepTracker = useStepTracker(30);
+  const { refreshSteps } = stepTracker;
 
   const [period, setPeriod] = useState<StepLeaderboardPeriod>('today');
   const [rows, setRows] = useState<GymBroStepLeaderboardRow[]>([]);
@@ -48,7 +56,7 @@ export default function GymBroStepsLeaderboardScreen() {
       setErrorMsg(null);
       try {
         if (user) {
-          await stepTracker.refreshSteps();
+          await refreshSteps();
           await syncService.syncNow(user.id);
         }
         const data = await gymBroStepsService.getStepsLeaderboard(selectedPeriod, todayISO);
@@ -60,7 +68,7 @@ export default function GymBroStepsLeaderboardScreen() {
         setRefreshing(false);
       }
     },
-    [period, stepTracker, todayISO, user]
+    [period, refreshSteps, todayISO, user]
   );
 
   useFocusEffect(
@@ -74,11 +82,20 @@ export default function GymBroStepsLeaderboardScreen() {
     period === 'today'
       ? Math.max(stepTracker.todaySteps, myRow?.steps ?? 0)
       : (myRow?.steps ?? 0);
-  const myGoal = stepTracker.dailyStepGoal;
+
+  const periodGoal =
+    period === 'week'
+      ? stepTracker.dailyStepGoal * 7
+      : period === 'month'
+        ? stepTracker.dailyStepGoal * 30
+        : stepTracker.dailyStepGoal;
+
+  const progressRatio = Math.min(1, mySteps / Math.max(1, periodGoal));
+  const progressPercent = Math.round(progressRatio * 100);
   const estKm = ((mySteps * 0.76) / 1000).toFixed(1);
   const estKcal = Math.round(mySteps * 0.04);
   const activeHeroTitle =
-    PERIODS.find((p) => p.key === period)?.heroTitle ?? 'steps today';
+    PERIODS.find((p) => p.key === period)?.heroTitle ?? 'STEPS TODAY';
 
   const medalColor = (rank: number) => {
     if (rank === 1) return '#F59E0B';
@@ -87,47 +104,73 @@ export default function GymBroStepsLeaderboardScreen() {
     return colors.textTertiary;
   };
 
+  // Ring geometry
+  const ringSize = 104;
+  const strokeWidth = 8;
+  const ringRadius = (ringSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * ringRadius;
+  const strokeDashoffset = circumference * (1 - progressRatio);
+  const goalMet = mySteps >= periodGoal;
+
   return (
     <ScreenContainer ambientVariant="analytics">
-      {/* Header */}
+      {/* Top Nav Bar */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingTop: spacing.sm,
-          paddingBottom: spacing.md,
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.md,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.divider,
         }}
       >
         <Pressable
           onPress={() => router.back()}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 70 }}
         >
-          <Ionicons name="chevron-back" size={22} color={colors.accent} />
-          <ThemedText variant="bodyMedium" color={colors.accent}>
+          <Ionicons name="chevron-back" size={22} color={colors.accentText} />
+          <ThemedText variant="bodyMedium" color={colors.accentText}>
             Bros
           </ThemedText>
         </Pressable>
 
         <ThemedText variant="headline">Step Leaderboard</ThemedText>
 
-        <Pressable
-          onPress={() => {
-            void hapticLight();
-            router.push('/steps/history' as never);
-          }}
-          style={{
-            minWidth: 70,
-            alignItems: 'flex-end',
-          }}
-        >
-          <Ionicons name="calendar-outline" size={22} color={colors.accentText} />
-        </Pressable>
+        <View style={{ minWidth: 70, alignItems: 'flex-end' }}>
+          <Pressable
+            onPress={() => {
+              void hapticLight();
+              router.push('/steps/history' as never);
+            }}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              backgroundColor: colors.accentSoft,
+              borderWidth: 1,
+              borderColor: 'rgba(59, 130, 246, 0.35)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="calendar-outline" size={18} color={colors.accentText} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xxxl }}
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingTop: spacing.md,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxxl,
+          width: '100%',
+          maxWidth: contentMaxWidth,
+          alignSelf: 'center',
+        }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -139,12 +182,66 @@ export default function GymBroStepsLeaderboardScreen() {
           />
         }
       >
+        {/* Electric Blue Running Shoe Hero Banner */}
+        <View
+          style={{
+            height: 152,
+            borderRadius: 18,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: 'rgba(59, 130, 246, 0.35)',
+            backgroundColor: '#06132F',
+            justifyContent: 'center',
+            paddingHorizontal: spacing.lg,
+          }}
+        >
+          <Image
+            source={HERO_IMAGE}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: 'rgba(6, 15, 36, 0.38)' },
+            ]}
+          />
+          <View style={{ gap: 6, maxWidth: '64%' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="trophy" size={14} color="#38BDF8" />
+              <ThemedText
+                variant="micro"
+                color="#60A5FA"
+                style={{ fontWeight: '700', letterSpacing: 1 }}
+              >
+                STEP LEADERBOARD
+              </ThemedText>
+            </View>
+            <View>
+              <ThemedText
+                variant="title1"
+                color="#FFFFFF"
+                style={{ fontSize: 25, lineHeight: 30, fontWeight: '800' }}
+              >
+                Move More.
+              </ThemedText>
+              <ThemedText
+                variant="title1"
+                color="#4F8BFF"
+                style={{ fontSize: 25, lineHeight: 30, fontWeight: '800' }}
+              >
+                Top the Board.
+              </ThemedText>
+            </View>
+          </View>
+        </View>
+
         {/* Period Switcher: Today | Yesterday | Week | Month */}
         <View
           style={{
             flexDirection: 'row',
             backgroundColor: colors.surface,
-            borderRadius: radius.md,
+            borderRadius: 14,
             padding: 4,
             gap: 4,
             borderWidth: 1,
@@ -164,7 +261,7 @@ export default function GymBroStepsLeaderboardScreen() {
                 style={{
                   flex: 1,
                   paddingVertical: 8,
-                  borderRadius: radius.sm,
+                  borderRadius: 10,
                   alignItems: 'center',
                   backgroundColor: active ? colors.accent : 'transparent',
                 }}
@@ -181,57 +278,161 @@ export default function GymBroStepsLeaderboardScreen() {
           })}
         </View>
 
-        {/* Hero Step Count -> Taps to /steps/history */}
+        {/* Steps Summary Card with Circular Progress Ring -> Taps to /steps/history */}
         <Card
           onPress={() => {
             void hapticLight();
             router.push('/steps/history' as never);
           }}
-          style={{ alignItems: 'center', gap: 10, paddingVertical: spacing.xl }}
+          style={{
+            borderRadius: 18,
+            borderWidth: 1,
+            borderColor: 'rgba(59, 130, 246, 0.28)',
+            paddingVertical: spacing.lg,
+            paddingHorizontal: spacing.lg,
+          }}
         >
-          <ThemedText variant="caption" color={colors.textSecondary} style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-            {activeHeroTitle}
-          </ThemedText>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            {/* Left Side: Steps + Stats Pill */}
+            <View style={{ flex: 1, gap: 12 }}>
+              <View style={{ gap: 4 }}>
+                <ThemedText
+                  variant="micro"
+                  color={colors.textSecondary}
+                  style={{ fontWeight: '600', letterSpacing: 0.9 }}
+                >
+                  {activeHeroTitle}
+                </ThemedText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <ThemedText
+                    variant="largeTitle"
+                    style={{ fontSize: 36, lineHeight: 42, fontWeight: '800', fontVariant: ['tabular-nums'] }}
+                  >
+                    {mySteps.toLocaleString()}
+                  </ThemedText>
+                  <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+                </View>
+              </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            {period === 'today' && mySteps >= myGoal ? (
-              <Ionicons name="checkmark-circle" size={26} color={colors.success} />
-            ) : null}
-            <ThemedText
-              variant="largeTitle"
-              style={{ fontSize: 42, lineHeight: 48, fontVariant: ['tabular-nums'] }}
-            >
-              {mySteps.toLocaleString()}
-            </ThemedText>
-            <Ionicons name="chevron-forward" size={22} color={colors.textTertiary} />
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="flame" size={14} color="#F59E0B" />
-              <ThemedText variant="caption" color={colors.textSecondary}>
-                {stepTracker.summary.streakDays}d streak
-              </ThemedText>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  alignSelf: 'flex-start',
+                  backgroundColor: colors.surfaceElevated,
+                  borderRadius: 10,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="flame" size={13} color="#F59E0B" />
+                  <ThemedText variant="micro" color={colors.textSecondary}>
+                    {stepTracker.summary.streakDays}d streak
+                  </ThemedText>
+                </View>
+                <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Ionicons name="location" size={12} color="#60A5FA" />
+                  <ThemedText variant="micro" color={colors.textSecondary}>
+                    {estKm} km
+                  </ThemedText>
+                </View>
+                <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Ionicons name="flash" size={12} color="#FACC15" />
+                  <ThemedText variant="micro" color={colors.textSecondary}>
+                    {estKcal.toLocaleString()} kcal
+                  </ThemedText>
+                </View>
+              </View>
             </View>
-            <ThemedText variant="caption" color={colors.textTertiary}>
-              ·
-            </ThemedText>
-            <ThemedText variant="caption" color={colors.textSecondary}>
-              {estKm} km
-            </ThemedText>
-            <ThemedText variant="caption" color={colors.textTertiary}>
-              ·
-            </ThemedText>
-            <ThemedText variant="caption" color={colors.textSecondary}>
-              {estKcal.toLocaleString()} kcal
-            </ThemedText>
+
+            {/* Right Side: Circular SVG Ring */}
+            <View
+              style={{
+                width: ringSize,
+                height: ringSize,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Svg width={ringSize} height={ringSize} style={{ position: 'absolute' }}>
+                <Circle
+                  cx={ringSize / 2}
+                  cy={ringSize / 2}
+                  r={ringRadius}
+                  stroke={colors.chartTrack}
+                  strokeWidth={strokeWidth}
+                  fill="none"
+                />
+                <Circle
+                  cx={ringSize / 2}
+                  cy={ringSize / 2}
+                  r={ringRadius}
+                  stroke={goalMet ? colors.success : '#3B82F6'}
+                  strokeWidth={strokeWidth}
+                  fill="none"
+                  strokeDasharray={`${circumference} ${circumference}`}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  rotation="-90"
+                  origin={`${ringSize / 2}, ${ringSize / 2}`}
+                />
+              </Svg>
+              <View style={{ alignItems: 'center', gap: 1 }}>
+                <Ionicons
+                  name="footsteps"
+                  size={15}
+                  color={goalMet ? colors.success : '#60A5FA'}
+                />
+                <ThemedText
+                  variant="headline"
+                  style={{ fontWeight: '800', fontVariant: ['tabular-nums'] }}
+                >
+                  {progressPercent}%
+                </ThemedText>
+                <ThemedText variant="micro" color={colors.textTertiary} style={{ fontSize: 10 }}>
+                  of {periodGoal >= 100000 ? `${Math.round(periodGoal / 1000)}k` : periodGoal.toLocaleString()}
+                </ThemedText>
+              </View>
+            </View>
           </View>
         </Card>
 
-        {/* GymBros Section Label (Friends only, no groups) */}
+        {/* GymBros Section Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <ThemedText variant="headline">GymBros Ranking</ThemedText>
-          <Badge label={`${rows.length} active`} tone="accent" />
+          <ThemedText variant="title2" style={{ fontWeight: '700' }}>
+            GymBros Ranking
+          </ThemedText>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: radius.pill,
+              backgroundColor: colors.accentSoft,
+              borderWidth: 1,
+              borderColor: 'rgba(59, 130, 246, 0.35)',
+            }}
+          >
+            <Ionicons name="people-outline" size={13} color={colors.accentText} />
+            <ThemedText variant="micro" color={colors.accentText} style={{ fontWeight: '600' }}>
+              {rows.length} active
+            </ThemedText>
+          </View>
         </View>
 
         {errorMsg ? (
@@ -252,7 +453,8 @@ export default function GymBroStepsLeaderboardScreen() {
             description="Sync your daily steps and add GymBros to compete on the step leaderboard."
           />
         ) : (
-          <Card style={{ gap: 2, paddingVertical: spacing.sm }}>
+          /* Flat, Containerless GymBros List */
+          <View>
             {rows.map((entry, index) => {
               const rank = index + 1;
               const displaySteps =
@@ -284,27 +486,43 @@ export default function GymBroStepsLeaderboardScreen() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    paddingVertical: 12,
-                    paddingHorizontal: 8,
-                    borderRadius: radius.sm,
-                    backgroundColor: entry.isMe
-                      ? colors.accentSoft
-                      : pressed
-                        ? colors.surfaceElevated
-                        : 'transparent',
-                    borderBottomWidth: index < rows.length - 1 ? 1 : 0,
+                    paddingVertical: 14,
+                    paddingHorizontal: 2,
+                    opacity: pressed ? 0.65 : 1,
+                    borderBottomWidth: index < rows.length - 1 ? 0.5 : 0,
                     borderBottomColor: colors.border,
                   })}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                    <View style={{ width: 26, alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
+                    <View
+                      style={{
+                        width: 26,
+                        height: 28,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
                       {rank <= 3 ? (
-                        <Ionicons name="medal" size={20} color={medalColor(rank)} />
+                        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="bookmark" size={24} color={medalColor(rank)} />
+                          <ThemedText
+                            variant="micro"
+                            color="#0B0F17"
+                            style={{
+                              position: 'absolute',
+                              top: 3,
+                              fontWeight: '800',
+                              fontSize: 10,
+                            }}
+                          >
+                            {rank}
+                          </ThemedText>
+                        </View>
                       ) : (
                         <ThemedText
                           variant="subheadline"
                           color={colors.textTertiary}
-                          style={{ fontVariant: ['tabular-nums'] }}
+                          style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}
                         >
                           {rank}
                         </ThemedText>
@@ -313,9 +531,9 @@ export default function GymBroStepsLeaderboardScreen() {
 
                     <View
                       style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 20,
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
                         backgroundColor: entry.isMe ? colors.accent : colors.surfaceElevated,
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -324,17 +542,27 @@ export default function GymBroStepsLeaderboardScreen() {
                       <ThemedText
                         variant="subheadline"
                         color={entry.isMe ? colors.onAccent : colors.textPrimary}
+                        style={{ fontWeight: '700' }}
                       >
                         {initials || 'GB'}
                       </ThemedText>
                     </View>
 
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <ThemedText variant="bodyMedium" numberOfLines={1}>
+                        <ThemedText
+                          variant="bodyMedium"
+                          numberOfLines={1}
+                          color={entry.isMe ? colors.accentText : colors.textPrimary}
+                          style={{ fontWeight: '600' }}
+                        >
                           {entry.displayName}
                         </ThemedText>
-                        {entry.isMe ? <Badge label="You" tone="accent" /> : null}
+                        {entry.isMe ? (
+                          <ThemedText variant="micro" color={colors.accentText} style={{ fontWeight: '600' }}>
+                            · You
+                          </ThemedText>
+                        ) : null}
                       </View>
                       {entry.username ? (
                         <ThemedText variant="micro" color={colors.textTertiary}>
@@ -344,24 +572,29 @@ export default function GymBroStepsLeaderboardScreen() {
                     </View>
                   </View>
 
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <ThemedText
-                      variant="headline"
-                      color={entry.isMe ? colors.accentText : colors.textPrimary}
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      {displaySteps.toLocaleString()}
-                    </ThemedText>
-                    {syncLabel ? (
-                      <ThemedText variant="micro" color={colors.textTertiary}>
-                        {syncLabel}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                      <ThemedText
+                        variant="headline"
+                        color={entry.isMe ? colors.accentText : colors.textPrimary}
+                        style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}
+                      >
+                        {displaySteps.toLocaleString()}
                       </ThemedText>
+                      {syncLabel ? (
+                        <ThemedText variant="micro" color={colors.textTertiary}>
+                          {syncLabel}
+                        </ThemedText>
+                      ) : null}
+                    </View>
+                    {!entry.isMe ? (
+                      <Ionicons name="chevron-forward" size={15} color={colors.textTertiary} />
                     ) : null}
                   </View>
                 </Pressable>
               );
             })}
-          </Card>
+          </View>
         )}
       </ScrollView>
     </ScreenContainer>
