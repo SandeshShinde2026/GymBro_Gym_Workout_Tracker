@@ -351,7 +351,7 @@ export function StepsAnalyticsView({
               bottom: 0,
               width: '100%',
               height: '100%',
-              transform: [{ scale: 1.04 }],
+              transform: [{ scale: 1.14 }],
             }}
             resizeMode="cover"
           />
@@ -396,7 +396,7 @@ export function StepsAnalyticsView({
               bottom: 0,
               width: '100%',
               height: '100%',
-              transform: [{ scale: 1.04 }],
+              transform: [{ scale: 1.14 }],
             }}
             resizeMode="cover"
           />
