@@ -95,43 +95,50 @@ export default function EditWeeklyPlanDayScreen() {
     }
   };
 
+  const showLeaveConfirmation = (onDiscard: () => void) => {
+    Alert.alert(
+      'Save Routine?',
+      `Save your ${WEEKDAY_NAMES[dayOfWeek]} routine before going back?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: onDiscard,
+        },
+        {
+          text: 'Save',
+          onPress: () => {
+            void handleSave();
+          },
+        },
+      ]
+    );
+  };
+
   useEffect(() => {
     const nav = navigation as unknown as {
+      setOptions: (opts: { gestureEnabled?: boolean }) => void;
       addListener: (
         event: string,
         cb: (e: { preventDefault: () => void; data: { action: never } }) => void
       ) => () => void;
       dispatch: (action: never) => void;
     };
+    nav.setOptions({ gestureEnabled: false });
+
     const unsubscribe = nav.addListener('beforeRemove', (e) => {
-      if (allowExitRef.current || !hasUnsavedChanges) {
+      if (allowExitRef.current) {
         return;
       }
       e.preventDefault();
-      Alert.alert(
-        'Save Changes?',
-        `You have unsaved changes for ${WEEKDAY_NAMES[dayOfWeek]}. Save before going back?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              allowExitRef.current = true;
-              nav.dispatch(e.data.action);
-            },
-          },
-          {
-            text: 'Save',
-            onPress: () => {
-              void handleSave();
-            },
-          },
-        ]
-      );
+      showLeaveConfirmation(() => {
+        allowExitRef.current = true;
+        nav.dispatch(e.data.action);
+      });
     });
     return unsubscribe;
-  }, [dayOfWeek, hasUnsavedChanges, navigation, handleSave]);
+  }, [dayOfWeek, navigation, handleSave]);
 
   if (!user) return null;
 
@@ -139,7 +146,12 @@ export default function EditWeeklyPlanDayScreen() {
     <ScreenContainer scroll contentContainerStyle={{ gap: spacing.lg, paddingTop: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() =>
+            showLeaveConfirmation(() => {
+              allowExitRef.current = true;
+              router.back();
+            })
+          }
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40 }}
         >
           <Ionicons name="chevron-back" size={22} color={colors.accent} />
