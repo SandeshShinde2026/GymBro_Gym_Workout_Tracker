@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -56,15 +56,36 @@ const BW_RANGES: Array<{ key: AnalyticsRange; label: string }> = [
 
 const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
 
+const PROGRESS_TABS = [
+  { key: 'stats', label: 'Stats' },
+  { key: 'steps', label: 'Steps' },
+  { key: 'prs', label: 'PRs' },
+  { key: 'goals', label: 'Goals' },
+  { key: 'weight', label: 'Weight' },
+] as const;
+
+type ProgressSection = (typeof PROGRESS_TABS)[number]['key'];
+
 export default function ProgressTabScreen() {
   const { colors, radius, spacing } = useTheme();
-  const { kpiColumns } = useResponsiveLayout();
-  const kpiCardWidth = kpiColumns === 3 ? '31.8%' : '48.5%';
+  const { width: viewportWidth, horizontalPadding, contentMaxWidth } = useResponsiveLayout();
   const user = useAuthStore((s) => s.user);
   const params = useLocalSearchParams<{ section?: string }>();
   const stepTracker = useStepTracker(30);
+  const pagerRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const [section, setSection] = useState<'stats' | 'steps' | 'prs' | 'goals' | 'weight'>('stats');
+  const [section, setSection] = useState<ProgressSection>('stats');
+
+  const selectSection = useCallback(
+    (next: ProgressSection, animated = true) => {
+      setSection(next);
+      const idx = PROGRESS_TABS.findIndex((t) => t.key === next);
+      if (idx >= 0) {
+        pagerRef.current?.scrollTo({ x: idx * viewportWidth, animated });
+      }
+    },
+    [viewportWidth]
+  );
 
   useEffect(() => {
     if (
@@ -74,9 +95,9 @@ export default function ProgressTabScreen() {
       params.section === 'goals' ||
       params.section === 'weight'
     ) {
-      setSection(params.section);
+      selectSection(params.section, false);
     }
-  }, [params.section]);
+  }, [params.section, selectSection]);
   const [periodDays, setPeriodDays] = useState<7 | 30>(7);
   const [periodStats, setPeriodStats] = useState<PeriodTrainingStats | null>(null);
   const [allPRs, setAllPRs] = useState<PersonalRecordWithExercise[]>([]);
@@ -258,13 +279,15 @@ export default function ProgressTabScreen() {
 
   return (
     <ScreenContainer>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
+      {/* Sticky Header + Slideable Underline Subtabs */}
+      <View
+        style={{
+          paddingHorizontal: horizontalPadding,
           paddingTop: spacing.md,
-          paddingBottom: spacing.xxxl,
-          gap: spacing.lg,
+          gap: spacing.md,
+          width: '100%',
+          maxWidth: contentMaxWidth,
+          alignSelf: 'center',
         }}
       >
         <ThemedText variant="largeTitle">Progress</ThemedText>
@@ -277,20 +300,12 @@ export default function ProgressTabScreen() {
             borderBottomColor: colors.divider,
           }}
         >
-          {(
-            [
-              { key: 'stats', label: 'Stats' },
-              { key: 'steps', label: 'Steps' },
-              { key: 'prs', label: 'PRs' },
-              { key: 'goals', label: 'Goals' },
-              { key: 'weight', label: 'Weight' },
-            ] as const
-          ).map((t) => {
+          {PROGRESS_TABS.map((t) => {
             const active = section === t.key;
             return (
               <Pressable
                 key={t.key}
-                onPress={() => setSection(t.key)}
+                onPress={() => selectSection(t.key)}
                 style={{
                   flex: 1,
                   paddingVertical: 10,
@@ -321,10 +336,40 @@ export default function ProgressTabScreen() {
             );
           })}
         </View>
+      </View>
 
-        {/* 1. Weekly & Monthly Stats */}
-        {section === 'stats' && periodStats ? (
-          <View style={{ gap: spacing.md }}>
+      {/* Horizontal Slideable Pager */}
+      <ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onMomentumScrollEnd={(e) => {
+          const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, viewportWidth));
+          const target = PROGRESS_TABS[idx]?.key;
+          if (target && target !== section) {
+            setSection(target);
+          }
+        }}
+        style={{ flex: 1 }}
+      >
+        {/* 1. Stats Page */}
+        <ScrollView
+          style={{ width: viewportWidth }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxl,
+            gap: spacing.md,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
+          {periodStats ? (
+            <>
             {/* Period Pill Switcher */}
             <View
               style={{
@@ -459,12 +504,51 @@ export default function ProgressTabScreen() {
             <RepRangeCard ranges={periodStats.repRangeBreakdown} />
 
             <EquipmentBreakdownCard breakdown={periodStats.equipmentBreakdown} unit={unit} />
-          </View>
+          </>
         ) : null}
+        </ScrollView>
 
-        {/* 2. Personal Records (Grouped One Card per Exercise) */}
-        {section === 'prs' ? (
-          <View style={{ gap: spacing.md }}>
+        {/* 2. Steps Page */}
+        <ScrollView
+          style={{ width: viewportWidth }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxl,
+            gap: spacing.md,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
+          <StepsAnalyticsView
+            todaySteps={stepTracker.todaySteps}
+            goal={stepTracker.dailyStepGoal}
+            history={stepTracker.history}
+            summary={stepTracker.summary}
+            availability={stepTracker.availability}
+            syncing={stepTracker.syncing}
+            onRefresh={() => void stepTracker.refreshSteps()}
+            onRequestAccess={() => void stepTracker.requestAccess()}
+            onUpdateGoal={(nextGoal) => void stepTracker.updateStepGoal(nextGoal)}
+          />
+        </ScrollView>
+
+        {/* 3. PRs Page */}
+        <ScrollView
+          style={{ width: viewportWidth }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxl,
+            gap: spacing.md,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
             {groupedPRs.length === 0 ? (
               <EmptyState
                 title="No Personal Records Yet"
@@ -574,12 +658,22 @@ export default function ProgressTabScreen() {
                 </Card>
               ))
             )}
-          </View>
-        ) : null}
+        </ScrollView>
 
-        {/* 3. Fitness Goals */}
-        {section === 'goals' ? (
-          <View style={{ gap: spacing.md }}>
+        {/* 4. Goals Page */}
+        <ScrollView
+          style={{ width: viewportWidth }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxl,
+            gap: spacing.md,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
             <Button title="+ Create Fitness Goal" onPress={() => setGoalModal(true)} />
             {goals.length === 0 ? (
               <EmptyState
@@ -646,12 +740,22 @@ export default function ProgressTabScreen() {
                 );
               })
             )}
-          </View>
-        ) : null}
+        </ScrollView>
 
-        {/* 4. Body Weight Tracking */}
-        {section === 'weight' ? (
-          <View style={{ gap: spacing.md }}>
+        {/* 5. Body Weight Page */}
+        <ScrollView
+          style={{ width: viewportWidth }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxl,
+            gap: spacing.md,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
             {/* Body Weight Hero Card */}
             <Card
               style={{
@@ -814,23 +918,7 @@ export default function ProgressTabScreen() {
                 ))}
               </Card>
             ) : null}
-          </View>
-        ) : null}
-
-        {/* Steps Analytics */}
-        {section === 'steps' ? (
-          <StepsAnalyticsView
-            todaySteps={stepTracker.todaySteps}
-            goal={stepTracker.dailyStepGoal}
-            history={stepTracker.history}
-            summary={stepTracker.summary}
-            availability={stepTracker.availability}
-            syncing={stepTracker.syncing}
-            onRefresh={() => void stepTracker.refreshSteps()}
-            onRequestAccess={() => void stepTracker.requestAccess()}
-            onUpdateGoal={(nextGoal) => void stepTracker.updateStepGoal(nextGoal)}
-          />
-        ) : null}
+        </ScrollView>
       </ScrollView>
 
       {/* Create Goal Modal */}
