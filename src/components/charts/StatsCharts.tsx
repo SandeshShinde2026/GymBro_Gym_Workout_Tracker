@@ -105,7 +105,7 @@ export function DailyActivityBarChart({
                   width={barWidth}
                   height={barH}
                   rx={Math.min(6, barWidth / 2)}
-                  fill={val > 0 ? 'url(#statsBarGrad)' : 'rgba(255,255,255,0.07)'}
+                  fill={val > 0 ? 'url(#statsBarGrad)' : colors.chartTrack}
                 />
                 {showLabel ? (
                   <SvgText
@@ -158,7 +158,7 @@ export function MuscleDonutCard({
                 cx={size / 2}
                 cy={size / 2}
                 r={r}
-                stroke="rgba(255,255,255,0.06)"
+                stroke={colors.chartTrack}
                 strokeWidth={strokeWidth}
                 fill="none"
               />

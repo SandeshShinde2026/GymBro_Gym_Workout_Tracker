@@ -18,6 +18,7 @@ import { workoutRepository } from '@/database/repositories/workoutRepository';
 import { calculateSessionVolume } from '@/services/volumeService';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { useRestTimerStore } from '@/store/useRestTimerStore';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useTheme } from '@/theme/ThemeProvider';
 import type {
   PRChange,
@@ -339,6 +340,7 @@ export function WorkoutEditor({
   onAbandonOrBack: () => void;
 }) {
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, contentMaxWidth } = useResponsiveLayout();
   const autoStartRestTimer = usePreferencesStore((s) => s.autoStartRestTimer);
   const startTimer = useRestTimerStore((s) => s.startTimer);
 
@@ -687,8 +689,8 @@ export function WorkoutEditor({
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-            <Ionicons name="trophy" size={18} color="#FFFFFF" />
-            <ThemedText variant="subheadline" color="#FFFFFF" style={{ flex: 1 }}>
+            <Ionicons name="trophy" size={18} color={colors.onAccent} />
+            <ThemedText variant="subheadline" color={colors.onAccent} style={{ flex: 1 }}>
               New {prBanner.map((p) => PR_LABEL[p.recordType]).join(' & ')}! Tap to dismiss.
             </ThemedText>
           </View>
@@ -698,7 +700,11 @@ export function WorkoutEditor({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          padding: spacing.lg,
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.lg,
+          width: '100%',
+          maxWidth: contentMaxWidth,
+          alignSelf: 'center',
           gap: spacing.lg,
           paddingBottom: 120,
         }}

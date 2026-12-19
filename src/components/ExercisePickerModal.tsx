@@ -489,7 +489,7 @@ export function ExercisePickerModal({
                       <Ionicons
                         name={isSelected ? 'checkmark' : 'add'}
                         size={16}
-                        color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                        color={isSelected ? colors.onAccent : colors.textSecondary}
                       />
                     </Pressable>
                   </Pressable>

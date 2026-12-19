@@ -27,6 +27,7 @@ import { bodyWeightRepository } from '@/database/repositories/bodyWeightReposito
 import { exerciseRepository } from '@/database/repositories/exerciseRepository';
 import { goalRepository } from '@/database/repositories/goalRepository';
 import { prRepository } from '@/database/repositories/prRepository';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { calculateGoalProgressPercent } from '@/services/goalEvaluationService';
 import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -55,6 +56,8 @@ const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
 
 export default function ProgressTabScreen() {
   const { colors, radius, spacing } = useTheme();
+  const { kpiColumns } = useResponsiveLayout();
+  const kpiCardWidth = kpiColumns === 3 ? '31.8%' : '48.5%';
   const user = useAuthStore((s) => s.user);
 
   const [section, setSection] = useState<'stats' | 'prs' | 'goals' | 'weight'>('stats');
@@ -322,13 +325,13 @@ export default function ProgressTabScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Workouts
                 </ThemedText>
                 <ThemedText variant="title1">{periodStats.totalSessions}</ThemedText>
               </Card>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Total Volume
                 </ThemedText>
@@ -336,25 +339,25 @@ export default function ProgressTabScreen() {
                   {formatVolume(periodStats.totalVolumeKg, unit)}
                 </ThemedText>
               </Card>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Completed Sets
                 </ThemedText>
                 <ThemedText variant="title1">{periodStats.totalCompletedSets}</ThemedText>
               </Card>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Total Reps
                 </ThemedText>
                 <ThemedText variant="title1">{periodStats.totalReps}</ThemedText>
               </Card>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Avg Duration
                 </ThemedText>
                 <ThemedText variant="title1">{periodStats.averageDurationMinutes}m</ThemedText>
               </Card>
-              <Card style={{ width: '48.5%', gap: 4 }}>
+              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
                   Avg / Workout
                 </ThemedText>

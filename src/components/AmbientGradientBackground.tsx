@@ -96,8 +96,24 @@ export function AmbientGradientBackground({
     return (
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
-      />
+        style={[StyleSheet.absoluteFill, styles.container, { backgroundColor: colors.background }]}
+      >
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id={`light_top_${uid}`} cx="88%" cy="8%" r="64%">
+              <Stop offset="0%" stopColor="#BFD8FF" stopOpacity={0.55} />
+              <Stop offset="50%" stopColor="#DCEAFF" stopOpacity={0.28} />
+              <Stop offset="100%" stopColor={colors.background} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id={`light_bot_${uid}`} cx="14%" cy="82%" r="58%">
+              <Stop offset="0%" stopColor="#D6ECFF" stopOpacity={0.38} />
+              <Stop offset="100%" stopColor={colors.background} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#light_top_${uid})`} />
+          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#light_bot_${uid})`} />
+        </Svg>
+      </View>
     );
   }
 

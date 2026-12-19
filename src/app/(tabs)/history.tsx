@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { LogWorkoutSheet } from '@/components/LogWorkoutSheet';
 import { Badge, Button, Card, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { workoutRepository } from '@/database/repositories/workoutRepository';
 import { calculateSessionVolume, countCompletedSets } from '@/services/volumeService';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -31,6 +32,7 @@ function getContributionLevel(activity?: { workouts: number; sets: number }): 0 
 
 export default function HistoryTabScreen() {
   const { colors, radius, spacing } = useTheme();
+  const { historyTileHeight } = useResponsiveLayout();
   const user = useAuthStore((s) => s.user);
 
   const todayISO = user ? getLocalDateISO(new Date(), user.timezone) : getLocalDateISO();
@@ -148,7 +150,12 @@ export default function HistoryTabScreen() {
               <View key={`row-${rowIdx}`} style={{ flexDirection: 'row', gap: 6 }}>
                 {row.map((cell, colIdx) => {
                   if (!cell) {
-                    return <View key={`empty-${rowIdx}-${colIdx}`} style={{ flex: 1, height: 34 }} />;
+                    return (
+                      <View
+                        key={`empty-${rowIdx}-${colIdx}`}
+                        style={{ flex: 1, height: historyTileHeight }}
+                      />
+                    );
                   }
                   const isSelected = cell.iso === selectedDate;
                   const isToday = cell.iso === todayISO;
@@ -165,7 +172,7 @@ export default function HistoryTabScreen() {
                       }}
                       style={{
                         flex: 1,
-                        height: 34,
+                        height: historyTileHeight,
                         borderRadius: 7,
                         overflow: 'hidden',
                         alignItems: 'center',
@@ -173,15 +180,15 @@ export default function HistoryTabScreen() {
                         backgroundColor: grad
                           ? 'transparent'
                           : isSelected || isToday
-                            ? 'rgba(7, 91, 255, 0.16)'
-                            : 'rgba(255, 255, 255, 0.045)',
+                            ? colors.accentSoft
+                            : colors.tileEmptyBg,
                         borderWidth: isSelected ? 1.75 : isToday ? 1.5 : 1,
                         borderColor:
                           isSelected || isToday
                             ? colors.accent
                             : grad
                               ? 'rgba(0, 163, 255, 0.45)'
-                              : 'rgba(255, 255, 255, 0.07)',
+                              : colors.tileEmptyBorder,
                       }}
                     >
                       {grad ? (
@@ -200,9 +207,9 @@ export default function HistoryTabScreen() {
                       <ThemedText
                         variant="caption"
                         color={
-                          grad || isSelected
+                          grad
                             ? '#FFFFFF'
-                            : isToday
+                            : isSelected || isToday
                               ? colors.accentText
                               : colors.textSecondary
                         }
@@ -242,9 +249,9 @@ export default function HistoryTabScreen() {
                   width: 10,
                   height: 10,
                   borderRadius: 3,
-                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  backgroundColor: colors.tileEmptyBg,
                   borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.08)',
+                  borderColor: colors.tileEmptyBorder,
                 }}
               />
               {([1, 2, 3, 4] as const).map((lvl) => (

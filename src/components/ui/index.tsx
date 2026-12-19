@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AmbientGradientBackground } from '@/components/AmbientGradientBackground';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import type { AmbientVariant } from '@/theme/GradientPresets';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/tokens';
@@ -39,6 +40,7 @@ export function ScreenContainer({
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
 }) {
   const { colors, spacing } = useTheme();
+  const { contentMaxWidth, horizontalPadding } = useResponsiveLayout();
 
   if (scroll) {
     return (
@@ -53,7 +55,13 @@ export function ScreenContainer({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={[
-                { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
+                {
+                  paddingHorizontal: horizontalPadding,
+                  paddingBottom: spacing.xxxl,
+                  width: '100%',
+                  maxWidth: contentMaxWidth,
+                  alignSelf: 'center',
+                },
                 contentContainerStyle,
               ]}
             >
@@ -69,7 +77,16 @@ export function ScreenContainer({
     <View style={[{ flex: 1, backgroundColor: colors.background }, style]}>
       <AmbientGradientBackground variant={ambientVariant} />
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
-        {children}
+        <View
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: contentMaxWidth,
+            alignSelf: 'center',
+          }}
+        >
+          {children}
+        </View>
       </SafeAreaView>
     </View>
   );
@@ -103,13 +120,22 @@ export function Card({
   elevated?: boolean;
   onPress?: () => void;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, isDark, radius, spacing } = useTheme();
   const baseStyle: ViewStyle = {
     backgroundColor: elevated ? colors.surfaceElevated : colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...(isDark
+      ? {}
+      : {
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.05,
+          shadowRadius: 8,
+          elevation: 2,
+        }),
   };
 
   if (onPress) {

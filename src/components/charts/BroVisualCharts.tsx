@@ -92,7 +92,7 @@ export function TopLiftsColumnChart({
                   width={barWidth}
                   height={myH}
                   rx={4}
-                  fill={myVal > 0 ? colors.accent : 'rgba(255,255,255,0.08)'}
+                  fill={myVal > 0 ? colors.accent : colors.chartTrack}
                 />
 
                 {broVal > 0 ? (
@@ -112,7 +112,7 @@ export function TopLiftsColumnChart({
                   width={barWidth}
                   height={broH}
                   rx={4}
-                  fill={broVal > 0 ? colors.success : 'rgba(255,255,255,0.08)'}
+                  fill={broVal > 0 ? colors.success : colors.chartTrack}
                 />
 
                 <SvgText

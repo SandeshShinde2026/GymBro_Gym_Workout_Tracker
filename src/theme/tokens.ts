@@ -23,33 +23,41 @@ export interface ColorPalette {
   borderActive: string;
   onAccent: string;
   tabBar: string;
+  chartTrack: string;
+  tileEmptyBg: string;
+  tileEmptyBorder: string;
+  dotFill: string;
 }
 
 export const lightColors: ColorPalette = {
-  background: '#FFFFFF',
-  surface: '#F5F5F7',
-  surfaceSolid: '#F5F5F7',
+  background: '#F4F7FC',
+  surface: '#FFFFFF',
+  surfaceSolid: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
-  textPrimary: '#111111',
-  textSecondary: '#777777',
-  textTertiary: '#A1A1A6',
+  textPrimary: '#0F172A',
+  textSecondary: '#526075',
+  textTertiary: '#8D99AE',
   accent: '#075BFF',
   accentText: '#075BFF',
-  accentSoft: '#EBF1FF',
-  cyan: '#00A3FF',
+  accentSoft: '#E5EEFF',
+  cyan: '#0095EB',
   deepNavy: '#06132F',
   secondaryBlue: '#003B9E',
-  success: '#20B978',
-  successSoft: '#E7F8F0',
-  warning: '#F59E0B',
+  success: '#16A368',
+  successSoft: '#E4F7EE',
+  warning: '#D97706',
   warningSoft: '#FEF3C7',
-  danger: '#EF4444',
+  danger: '#DC2626',
   dangerSoft: '#FEE2E2',
-  divider: '#EAEAEA',
-  border: '#E2E2E6',
+  divider: 'rgba(15, 23, 42, 0.07)',
+  border: 'rgba(15, 23, 42, 0.09)',
   borderActive: '#075BFF',
   onAccent: '#FFFFFF',
   tabBar: '#FFFFFF',
+  chartTrack: 'rgba(15, 23, 42, 0.08)',
+  tileEmptyBg: 'rgba(15, 23, 42, 0.045)',
+  tileEmptyBorder: 'rgba(15, 23, 42, 0.10)',
+  dotFill: '#0F172A',
 };
 
 export const darkColors: ColorPalette = {
@@ -77,6 +85,10 @@ export const darkColors: ColorPalette = {
   borderActive: 'rgba(7, 91, 255, 0.65)',
   onAccent: '#FFFFFF',
   tabBar: '#0B0E14',
+  chartTrack: 'rgba(255, 255, 255, 0.08)',
+  tileEmptyBg: 'rgba(255, 255, 255, 0.045)',
+  tileEmptyBorder: 'rgba(255, 255, 255, 0.07)',
+  dotFill: '#FFFFFF',
 };
 
 export const spacing = {

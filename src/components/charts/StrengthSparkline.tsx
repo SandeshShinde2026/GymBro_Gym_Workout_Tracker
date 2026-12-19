@@ -8,6 +8,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import type { ChartPoint } from '@/components/charts/ProgressionChart';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export function StrengthSparkline({
   data,
@@ -16,6 +17,7 @@ export function StrengthSparkline({
   data: ChartPoint[];
   height?: number;
 }) {
+  const { colors, isDark } = useTheme();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [width, setWidth] = useState(220);
 
@@ -72,9 +74,9 @@ export function StrengthSparkline({
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id={`sparkGrad_${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#075BFF" stopOpacity={0.5} />
-            <Stop offset="55%" stopColor="#003B9E" stopOpacity={0.22} />
-            <Stop offset="100%" stopColor="#080A0D" stopOpacity={0} />
+            <Stop offset="0%" stopColor={colors.accent} stopOpacity={isDark ? 0.5 : 0.28} />
+            <Stop offset="55%" stopColor={isDark ? '#003B9E' : colors.accentSoft} stopOpacity={0.22} />
+            <Stop offset="100%" stopColor={colors.background} stopOpacity={0} />
           </LinearGradient>
         </Defs>
 
@@ -109,8 +111,8 @@ export function StrengthSparkline({
                   cx={pt.x}
                   cy={pt.y}
                   r={4.5}
-                  fill="#FFFFFF"
-                  stroke="#00A3FF"
+                  fill={colors.dotFill}
+                  stroke={colors.accentText}
                   strokeWidth={2}
                 />
               </React.Fragment>
@@ -122,8 +124,8 @@ export function StrengthSparkline({
               cx={pt.x}
               cy={pt.y}
               r={3}
-              fill="#00A3FF"
-              stroke="#080A0D"
+              fill={colors.accentText}
+              stroke={colors.background}
               strokeWidth={1.2}
             />
           );

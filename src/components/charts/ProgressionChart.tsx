@@ -29,7 +29,7 @@ export function ProgressionChart({
   secondaryLabel?: string;
   height?: number;
 }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, isDark } = useTheme();
   const [width, setWidth] = useState(320);
   const strokeColor = color ?? colors.accent;
   const secondStroke = secondaryColor ?? colors.success;
@@ -161,9 +161,9 @@ export function ProgressionChart({
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={strokeColor} stopOpacity={0.38} />
-            <Stop offset="65%" stopColor="#06132F" stopOpacity={0.14} />
-            <Stop offset="100%" stopColor="#080A0D" stopOpacity={0} />
+            <Stop offset="0%" stopColor={strokeColor} stopOpacity={isDark ? 0.38 : 0.25} />
+            <Stop offset="65%" stopColor={isDark ? '#06132F' : colors.accentSoft} stopOpacity={0.14} />
+            <Stop offset="100%" stopColor={colors.background} stopOpacity={0} />
           </LinearGradient>
         </Defs>
 
@@ -235,8 +235,8 @@ export function ProgressionChart({
                   cx={pt.x}
                   cy={pt.y}
                   r={4.5}
-                  fill="#FFFFFF"
-                  stroke="#00A3FF"
+                  fill={colors.dotFill}
+                  stroke={colors.accentText}
                   strokeWidth={2}
                 />
               </React.Fragment>
