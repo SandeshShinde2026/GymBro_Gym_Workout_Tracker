@@ -6,7 +6,7 @@ import type {
   StepSensorState,
   StepSource,
 } from '@/types/models';
-import { addDaysISO, getLocalDateISO, nowUTCISO } from '@/utils/dates';
+import { addDaysISO, getTodayDeviceDateISO, nowUTCISO } from '@/utils/dates';
 import { generateUUID } from '@/utils/uuid';
 
 interface DailyStepsRow {
@@ -67,7 +67,7 @@ export function fuseHourlyBucketValues(hardwareSteps: number, healthConnectSteps
 }
 
 export const stepRepository = {
-  async getByDate(userId: string, date = getLocalDateISO()): Promise<DailyStepsEntry | null> {
+  async getByDate(userId: string, date = getTodayDeviceDateISO()): Promise<DailyStepsEntry | null> {
     const db = await getDatabase();
     const row = await db.getFirstAsync<DailyStepsRow>(
       `SELECT * FROM daily_steps WHERE user_id = ? AND date = ?`,
@@ -79,7 +79,7 @@ export const stepRepository = {
   async listRecent(
     userId: string,
     days = 30,
-    todayISO = getLocalDateISO()
+    todayISO = getTodayDeviceDateISO()
   ): Promise<DailyStepsEntry[]> {
     const db = await getDatabase();
     const startISO = addDaysISO(todayISO, -(days - 1));

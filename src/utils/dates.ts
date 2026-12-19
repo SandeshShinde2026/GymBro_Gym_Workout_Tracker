@@ -45,6 +45,10 @@ export function addDaysISO(isoDate: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export function getTodayDeviceDateISO(date: Date = new Date()): string {
+  return getLocalDateISO(date, getDeviceTimezone());
+}
+
 export function addDaysToISODate(isoDate: string, deltaDays: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));

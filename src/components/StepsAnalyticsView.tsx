@@ -16,7 +16,7 @@ import type { StepSummaryStats } from '@/services/stepFusion';
 import type { StepAvailability } from '@/services/stepService';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { DailyStepsEntry } from '@/types/models';
-import { addDaysISO, formatShortDate, getLocalDateISO } from '@/utils/dates';
+import { addDaysISO, formatShortDate, getTodayDeviceDateISO } from '@/utils/dates';
 
 const WAVE_BG = require('../../assets/images/steps-wave-bg.webp');
 const TROPHY_BG = require('../../assets/images/steps-trophy-bg.webp');
@@ -68,7 +68,7 @@ export function StepsAnalyticsView({
   const [goalDraft, setGoalDraft] = useState(String(goal));
   const [chartWidth, setChartWidth] = useState(320);
 
-  const todayISO = getLocalDateISO();
+  const todayISO = getTodayDeviceDateISO();
   const safeGoal = Math.max(1, goal);
   const ratio = Math.min(1, todaySteps / safeGoal);
   const percent = Math.round(ratio * 100);

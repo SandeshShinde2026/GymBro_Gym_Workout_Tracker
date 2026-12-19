@@ -11,7 +11,7 @@ import {
   formatCompactSteps,
 } from '@/services/gymBroStepsService';
 import { useTheme } from '@/theme/ThemeProvider';
-import { addDaysISO, getLocalDateISO } from '@/utils/dates';
+import { addDaysISO, getTodayDeviceDateISO } from '@/utils/dates';
 import { hapticLight } from '@/utils/haptics';
 
 type HistoryViewMode = 'day' | 'week' | 'month' | 'calendar';
@@ -29,7 +29,7 @@ export default function StepHistoryCalendarScreen() {
   const [goalDraft, setGoalDraft] = useState(String(stepTracker.dailyStepGoal));
   const [chartWidth, setChartWidth] = useState(320);
 
-  const todayISO = getLocalDateISO();
+  const todayISO = getTodayDeviceDateISO();
   const safeGoal = Math.max(1, stepTracker.dailyStepGoal);
 
   const calendarSummary = useMemo(

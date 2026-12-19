@@ -9,7 +9,7 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import type { DailyStepsEntry } from '@/types/models';
-import { getLocalDateISO } from '@/utils/dates';
+import { getTodayDeviceDateISO } from '@/utils/dates';
 
 export function useStepTracker(daysHistory = 30) {
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -20,14 +20,14 @@ export function useStepTracker(daysHistory = 30) {
   const [todaySteps, setTodaySteps] = useState(0);
   const [history, setHistory] = useState<DailyStepsEntry[]>([]);
   const [summary, setSummary] = useState<StepSummaryStats>(() =>
-    computeStepSummary([], getLocalDateISO())
+    computeStepSummary([], getTodayDeviceDateISO())
   );
   const [syncing, setSyncing] = useState(false);
   const unsubscribeLiveRef = useRef<(() => void) | null>(null);
 
   const loadLocal = useCallback(async () => {
     if (!userId) return;
-    const todayISO = getLocalDateISO();
+    const todayISO = getTodayDeviceDateISO();
     const entries = await stepRepository.listRecent(userId, daysHistory, todayISO);
     const todayRow = entries.find((e) => e.date === todayISO);
     const baseline = todayRow?.steps ?? 0;
@@ -87,7 +87,7 @@ export function useStepTracker(daysHistory = 30) {
       const clean = Math.max(1000, Math.min(100000, Math.round(nextGoal)));
       setDailyStepGoal(clean);
       if (userId) {
-        const todayISO = getLocalDateISO();
+        const todayISO = getTodayDeviceDateISO();
         const existing = await stepRepository.getByDate(userId, todayISO);
         await stepRepository.upsertDailySteps(
           userId,

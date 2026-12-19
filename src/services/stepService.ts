@@ -9,7 +9,7 @@ import { Pedometer } from 'expo-sensors';
 import { stepRepository } from '@/database/repositories/stepRepository';
 import { computeSensorDelta } from '@/services/stepFusion';
 import type { DailyStepsEntry, StepSource } from '@/types/models';
-import { addDaysISO, getLocalDateISO } from '@/utils/dates';
+import { addDaysISO, getTodayDeviceDateISO } from '@/utils/dates';
 
 export type StepPermissionStatus =
   | 'granted'
@@ -238,7 +238,7 @@ export const stepService = {
     dailyGoal: number,
     daysBack = 14
   ): Promise<DailyStepsEntry | null> {
-    const todayISO = getLocalDateISO();
+    const todayISO = getTodayDeviceDateISO();
 
     if (Platform.OS === 'ios') {
       return this.syncIOSHealthKit(userId, dailyGoal, todayISO, daysBack);

@@ -23,7 +23,7 @@ import {
 import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import { getLocalDateISO } from '@/utils/dates';
+import { getTodayDeviceDateISO } from '@/utils/dates';
 import { hapticLight } from '@/utils/haptics';
 
 const HERO_IMAGE = require('../../../assets/images/step-leaderboard-hero.webp');
@@ -48,7 +48,7 @@ export default function GymBroStepsLeaderboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const todayISO = user ? getLocalDateISO(new Date(), user.timezone) : getLocalDateISO();
+  const todayISO = getTodayDeviceDateISO();
 
   const loadLeaderboard = useCallback(
     async (selectedPeriod = period) => {
