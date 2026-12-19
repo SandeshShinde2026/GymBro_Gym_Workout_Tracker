@@ -229,7 +229,26 @@ export default function HomeDashboardScreen() {
         </View>
 
         {/* 7-Day Week Strip */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <ThemedText variant="micro" color={colors.textTertiary} style={{ letterSpacing: 0.7 }}>
+              THIS WEEK
+            </ThemedText>
+            <Pressable
+              onPress={() => {
+                void hapticLight();
+                router.push('/weekly-plan');
+              }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              hitSlop={8}
+            >
+              <Ionicons name="create-outline" size={13} color={colors.accentText} />
+              <ThemedText variant="caption" color={colors.accentText} style={{ fontWeight: '600' }}>
+                Edit weekly plan
+              </ThemedText>
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
           {(stats?.weekDates ?? []).map((date, idx) => {
             const trained = activeDateSet.has(date);
             const isToday = date === todayISO;
@@ -304,6 +323,7 @@ export default function HomeDashboardScreen() {
               </Pressable>
             );
           })}
+          </View>
         </View>
 
         {/* Hero Section Headline */}
