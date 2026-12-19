@@ -269,14 +269,12 @@ export default function ProgressTabScreen() {
       >
         <ThemedText variant="largeTitle">Progress</ThemedText>
 
-        {/* Segment Switcher */}
+        {/* Sleek Underline Subtab Switcher */}
         <View
           style={{
             flexDirection: 'row',
-            backgroundColor: colors.surface,
-            borderRadius: radius.md,
-            padding: 4,
-            gap: 4,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.divider,
           }}
         >
           {(
@@ -295,18 +293,30 @@ export default function ProgressTabScreen() {
                 onPress={() => setSection(t.key)}
                 style={{
                   flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: radius.sm,
+                  paddingVertical: 10,
                   alignItems: 'center',
-                  backgroundColor: active ? colors.surfaceElevated : 'transparent',
+                  justifyContent: 'center',
                 }}
               >
                 <ThemedText
                   variant="subheadline"
-                  color={active ? colors.textPrimary : colors.textSecondary}
+                  color={active ? colors.textPrimary : colors.textTertiary}
+                  style={{ fontWeight: active ? '700' : '500' }}
                 >
                   {t.label}
                 </ThemedText>
+                {active ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      bottom: -1,
+                      width: '62%',
+                      height: 2.5,
+                      borderRadius: radius.pill,
+                      backgroundColor: colors.accent,
+                    }}
+                  />
+                ) : null}
               </Pressable>
             );
           })}
