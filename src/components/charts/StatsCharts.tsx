@@ -268,41 +268,55 @@ export function RepRangeCard({
             })}
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View>
             {ranges.map((r, idx) => {
               const pct = Math.round((r.sets / totalSets) * 100);
               return (
                 <View
                   key={r.label}
                   style={{
-                    flex: 1,
-                    backgroundColor: colors.background,
-                    borderRadius: radius.md,
-                    padding: 8,
-                    gap: 2,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderBottomWidth: idx < ranges.length - 1 ? 0.5 : 0,
+                    borderBottomColor: colors.divider,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View
                       style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 3.5,
+                        width: 9,
+                        height: 9,
+                        borderRadius: 4.5,
                         backgroundColor: barColors[idx % barColors.length],
                       }}
                     />
-                    <ThemedText variant="micro" color={colors.textSecondary} numberOfLines={1}>
-                      {r.label}
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                      <ThemedText variant="bodyMedium" style={{ fontWeight: '600' }}>
+                        {r.label}
+                      </ThemedText>
+                      <ThemedText variant="micro" color={colors.textTertiary}>
+                        {r.range}
+                      </ThemedText>
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                    <ThemedText
+                      variant="subheadline"
+                      style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}
+                    >
+                      {r.sets} sets
+                    </ThemedText>
+                    <ThemedText
+                      variant="caption"
+                      color={colors.textSecondary}
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      · {pct}%
                     </ThemedText>
                   </View>
-                  <ThemedText variant="subheadline">
-                    {r.sets} sets ({pct}%)
-                  </ThemedText>
-                  <ThemedText variant="micro" color={colors.textTertiary}>
-                    {r.range}
-                  </ThemedText>
                 </View>
               );
             })}

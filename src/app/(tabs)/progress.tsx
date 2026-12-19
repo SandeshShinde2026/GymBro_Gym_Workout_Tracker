@@ -314,8 +314,19 @@ export default function ProgressTabScreen() {
 
         {/* 1. Weekly & Monthly Stats */}
         {section === 'stats' && periodStats ? (
-          <View style={{ gap: spacing.lg }}>
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ gap: spacing.md }}>
+            {/* Period Pill Switcher */}
+            <View
+              style={{
+                flexDirection: 'row',
+                backgroundColor: colors.surface,
+                borderRadius: radius.md,
+                padding: 4,
+                gap: 4,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
               {([7, 30] as const).map((d) => {
                 const selected = periodDays === d;
                 return (
@@ -324,15 +335,16 @@ export default function ProgressTabScreen() {
                     onPress={() => setPeriodDays(d)}
                     style={{
                       flex: 1,
-                      paddingVertical: 9,
-                      borderRadius: radius.md,
+                      paddingVertical: 8,
+                      borderRadius: radius.sm,
                       alignItems: 'center',
-                      backgroundColor: selected ? colors.accent : colors.surface,
+                      backgroundColor: selected ? colors.accent : 'transparent',
                     }}
                   >
                     <ThemedText
-                      variant="subheadline"
+                      variant="caption"
                       color={selected ? colors.onAccent : colors.textSecondary}
+                      style={{ fontWeight: '600' }}
                     >
                       Last {d} Days
                     </ThemedText>
@@ -341,53 +353,94 @@ export default function ProgressTabScreen() {
               })}
             </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  Workouts
-                </ThemedText>
-                <ThemedText variant="title1">{periodStats.totalSessions}</ThemedText>
-              </Card>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  Total Volume
-                </ThemedText>
-                <ThemedText variant="title2">
+            {/* Sleek Training Summary Hero Card */}
+            <Card
+              style={{
+                borderRadius: 18,
+                borderWidth: 1,
+                borderColor: 'rgba(59, 130, 246, 0.28)',
+                gap: spacing.md,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="barbell" size={14} color={colors.accentText} />
+                  <ThemedText
+                    variant="micro"
+                    color={colors.textSecondary}
+                    style={{ fontWeight: '700', letterSpacing: 0.8 }}
+                  >
+                    TRAINING SUMMARY · {periodDays}D
+                  </ThemedText>
+                </View>
+                <Badge
+                  label={`${periodStats.totalSessions} ${periodStats.totalSessions === 1 ? 'workout' : 'workouts'}`}
+                  tone="accent"
+                />
+              </View>
+
+              <View style={{ gap: 2 }}>
+                <ThemedText
+                  variant="largeTitle"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{ fontSize: 34, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }}
+                >
                   {formatVolume(periodStats.totalVolumeKg, unit)}
                 </ThemedText>
-              </Card>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
                 <ThemedText variant="caption" color={colors.textSecondary}>
-                  Completed Sets
-                </ThemedText>
-                <ThemedText variant="title1">{periodStats.totalCompletedSets}</ThemedText>
-              </Card>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  Total Reps
-                </ThemedText>
-                <ThemedText variant="title1">{periodStats.totalReps}</ThemedText>
-              </Card>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  Avg Duration
-                </ThemedText>
-                <ThemedText variant="title1">{periodStats.averageDurationMinutes}m</ThemedText>
-              </Card>
-              <Card style={{ width: kpiCardWidth, gap: 4 }}>
-                <ThemedText variant="caption" color={colors.textSecondary}>
-                  Avg / Workout
-                </ThemedText>
-                <ThemedText variant="title2">
+                  Total volume · Avg{' '}
                   {formatVolume(
                     periodStats.totalSessions > 0
                       ? periodStats.totalVolumeKg / periodStats.totalSessions
                       : 0,
                     unit
-                  )}
+                  )}{' '}
+                  / workout
                 </ThemedText>
-              </Card>
-            </View>
+              </View>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingTop: 12,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.divider,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <ThemedText variant="headline" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                    {periodStats.totalCompletedSets}
+                  </ThemedText>
+                  <ThemedText variant="micro" color={colors.textTertiary}>
+                    Completed Sets
+                  </ThemedText>
+                </View>
+
+                <View style={{ width: 1, height: 26, backgroundColor: colors.divider }} />
+
+                <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                  <ThemedText variant="headline" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                    {periodStats.totalReps.toLocaleString()}
+                  </ThemedText>
+                  <ThemedText variant="micro" color={colors.textTertiary}>
+                    Total Reps
+                  </ThemedText>
+                </View>
+
+                <View style={{ width: 1, height: 26, backgroundColor: colors.divider }} />
+
+                <View style={{ flex: 1, alignItems: 'flex-end', gap: 2 }}>
+                  <ThemedText variant="headline" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                    {periodStats.averageDurationMinutes}m
+                  </ThemedText>
+                  <ThemedText variant="micro" color={colors.textTertiary}>
+                    Avg Duration
+                  </ThemedText>
+                </View>
+              </View>
+            </Card>
 
             <DailyActivityBarChart points={periodStats.dailyPoints} unit={unit} />
 
