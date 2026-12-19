@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 import { Badge, Button, Card, ThemedText } from '@/components/ui';
@@ -159,6 +160,23 @@ export function StepsAnalyticsView({
           <ThemedText variant="micro" color={colors.textTertiary}>
             Always-on OS tracking
           </ThemedText>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title="Step Calendar"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/steps/history' as never)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Bro Leaderboard"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/bros/steps-leaderboard')}
+            style={{ flex: 1 }}
+          />
         </View>
       </Card>
 

@@ -16,6 +16,10 @@ import { ProgressionChart } from '@/components/charts/ProgressionChart';
 import { Badge, Card, ConfirmDialog, Divider, EmptyState, ScreenContainer, ThemedText } from '@/components/ui';
 import { summarizeBattleTally } from '@/services/comparisonMetrics';
 import { gymBroService } from '@/services/gymBroService';
+import {
+  gymBroStepsService,
+  type GymBroStepComparison,
+} from '@/services/gymBroStepsService';
 import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -24,6 +28,7 @@ import type {
   GymBroRange,
   HeadToHeadComparison,
 } from '@/types/models';
+import { getLocalDateISO } from '@/utils/dates';
 import { hapticLight } from '@/utils/haptics';
 import { formatVolume, formatWeight, toDisplayWeight } from '@/utils/units';
 
@@ -51,6 +56,7 @@ export default function BroHeadToHeadScreen() {
   const [timelineLoading, setTimelineLoading] = useState(false);
 
   const [splitMode, setSplitMode] = useState<'sets' | 'volume'>('sets');
+  const [stepComparison, setStepComparison] = useState<GymBroStepComparison | null>(null);
   const [battleSearch, setBattleSearch] = useState('');
   const [commonOnly, setCommonOnly] = useState(true);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -64,8 +70,13 @@ export default function BroHeadToHeadScreen() {
         if (user) {
           await syncService.syncNow(user.id);
         }
-        const res = await gymBroService.getHeadToHead(id, selectedRange);
+        const todayISO = user ? getLocalDateISO(new Date(), user.timezone) : getLocalDateISO();
+        const [res, stepRes] = await Promise.all([
+          gymBroService.getHeadToHead(id, selectedRange),
+          gymBroStepsService.getStepComparison(id, todayISO).catch(() => null),
+        ]);
         setData(res);
+        setStepComparison(stepRes);
         if (res.exerciseBattles.length > 0 && !res.exerciseBattles.some((b) => b.isCommon)) {
           setCommonOnly(false);
         }
@@ -360,6 +371,136 @@ export default function BroHeadToHeadScreen() {
                 : 'Log matching exercises to compare max weights head-to-head'}
             </ThemedText>
           </Card>
+
+          {/* Step Battle (7-Metric Head-to-Head Comparison) */}
+          {stepComparison ? (
+            <Card style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="footsteps" size={18} color={colors.accentText} />
+                  <ThemedText variant="headline">Step Battle</ThemedText>
+                </View>
+                <Pressable onPress={() => router.push('/bros/steps-leaderboard')}>
+                  <ThemedText variant="caption" color={colors.accentText}>
+                    Leaderboard
+                  </ThemedText>
+                </Pressable>
+              </View>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 4 }}>
+                <ThemedText variant="caption" color={colors.accentText} style={{ fontWeight: '700' }}>
+                  You
+                </ThemedText>
+                <ThemedText variant="caption" color={colors.success} style={{ fontWeight: '700' }}>
+                  {data.bro.displayName}
+                </ThemedText>
+              </View>
+
+              {(
+                [
+                  {
+                    label: 'steps today',
+                    myVal: stepComparison.myToday,
+                    broVal: stepComparison.broToday,
+                    myText: stepComparison.myToday.toLocaleString(),
+                    broText: stepComparison.broToday.toLocaleString(),
+                  },
+                  {
+                    label: 'yesterday',
+                    myVal: stepComparison.myYesterday,
+                    broVal: stepComparison.broYesterday,
+                    myText: stepComparison.myYesterday.toLocaleString(),
+                    broText: stepComparison.broYesterday.toLocaleString(),
+                  },
+                  {
+                    label: 'last 7 days avg',
+                    myVal: stepComparison.my7dAvg,
+                    broVal: stepComparison.bro7dAvg,
+                    myText: stepComparison.my7dAvg.toLocaleString(),
+                    broText: stepComparison.bro7dAvg.toLocaleString(),
+                  },
+                  {
+                    label: 'best day',
+                    myVal: stepComparison.myBestDay,
+                    broVal: stepComparison.broBestDay,
+                    myText: stepComparison.myBestDay.toLocaleString(),
+                    broText: stepComparison.broBestDay.toLocaleString(),
+                  },
+                  {
+                    label: 'best week',
+                    myVal: stepComparison.myBestWeek,
+                    broVal: stepComparison.broBestWeek,
+                    myText: stepComparison.myBestWeek.toLocaleString(),
+                    broText: stepComparison.broBestWeek.toLocaleString(),
+                  },
+                  {
+                    label: 'days won',
+                    myVal: stepComparison.myDaysWon,
+                    broVal: stepComparison.broDaysWon,
+                    myText: String(stepComparison.myDaysWon),
+                    broText: String(stepComparison.broDaysWon),
+                  },
+                  {
+                    label: 'longest win streak',
+                    myVal: stepComparison.myLongestWinStreak,
+                    broVal: stepComparison.broLongestWinStreak,
+                    myText: String(stepComparison.myLongestWinStreak),
+                    broText: String(stepComparison.broLongestWinStreak),
+                  },
+                ] as const
+              ).map((row, idx) => {
+                const myLeads = row.myVal > row.broVal;
+                const broLeads = row.broVal > row.myVal;
+                return (
+                  <View
+                    key={row.label}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 8,
+                      borderTopWidth: idx === 0 ? 1 : 0,
+                      borderBottomWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    <ThemedText
+                      variant="bodyMedium"
+                      color={myLeads ? colors.accentText : colors.textPrimary}
+                      style={{
+                        flex: 1,
+                        fontWeight: myLeads ? '700' : '500',
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {row.myText}
+                    </ThemedText>
+
+                    <ThemedText
+                      variant="caption"
+                      color={colors.textSecondary}
+                      style={{ flex: 1.3, textAlign: 'center' }}
+                    >
+                      {row.label}
+                    </ThemedText>
+
+                    <ThemedText
+                      variant="bodyMedium"
+                      color={broLeads ? colors.success : colors.textPrimary}
+                      style={{
+                        flex: 1,
+                        textAlign: 'right',
+                        fontWeight: broLeads ? '700' : '500',
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {row.broText}
+                    </ThemedText>
+                  </View>
+                );
+              })}
+            </Card>
+          ) : null}
 
           {/* Simple Metric Comparison */}
           <TugOfWarCard

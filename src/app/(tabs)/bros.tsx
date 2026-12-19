@@ -260,6 +260,42 @@ export default function GymBrosScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
         </Card>
 
+        {/* Step Leaderboard Card -> Dedicated Screen */}
+        <Card
+          onPress={() => {
+            void hapticLight();
+            router.push('/bros/steps-leaderboard');
+          }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: colors.accentSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="footsteps" size={22} color={colors.accentText} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <ThemedText variant="headline">Step Leaderboard</ThemedText>
+              <ThemedText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                Compare Today, Yesterday, Week & Month steps with GymBros
+              </ThemedText>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        </Card>
+
         {/* Accepted Gym Bros Section */}
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
