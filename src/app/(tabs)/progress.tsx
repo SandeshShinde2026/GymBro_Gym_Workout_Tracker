@@ -641,33 +641,93 @@ export default function ProgressTabScreen() {
 
         {/* 4. Body Weight Tracking */}
         {section === 'weight' ? (
-          <View style={{ gap: spacing.lg }}>
-            <Card style={{ gap: spacing.md }}>
-              <ThemedText variant="headline">Log Body Weight</ThemedText>
-              <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+          <View style={{ gap: spacing.md }}>
+            {/* Body Weight Hero Card */}
+            <Card
+              style={{
+                borderRadius: 18,
+                borderWidth: 1,
+                borderColor: 'rgba(59, 130, 246, 0.28)',
+                gap: spacing.md,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="scale-outline" size={14} color={colors.accentText} />
+                  <ThemedText
+                    variant="micro"
+                    color={colors.textSecondary}
+                    style={{ fontWeight: '700', letterSpacing: 0.8 }}
+                  >
+                    BODY WEIGHT
+                  </ThemedText>
+                </View>
+                {bwDelta !== null ? (
+                  <Badge
+                    label={`${bwDelta >= 0 ? '+' : ''}${toDisplayWeight(bwDelta, unit, 1)} ${unit}`}
+                    tone={bwDelta === 0 ? 'neutral' : 'accent'}
+                  />
+                ) : null}
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <ThemedText
+                  variant="largeTitle"
+                  style={{ fontSize: 34, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }}
+                >
+                  {bwEntries.length > 0 ? formatWeight(bwEntries[0].weight, unit) : '—'}
+                </ThemedText>
+                <ThemedText variant="caption" color={colors.textSecondary}>
+                  {bwEntries.length > 0
+                    ? `Latest · ${formatShortDate(bwEntries[0].recordedAt.slice(0, 10))}`
+                    : 'No entries yet'}
+                </ThemedText>
+              </View>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: spacing.sm,
+                  alignItems: 'center',
+                  paddingTop: 12,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.divider,
+                }}
+              >
                 <TextInput
                   value={bwInput}
                   onChangeText={setBwInput}
                   keyboardType="decimal-pad"
-                  placeholder={`Weight (${unit})`}
+                  placeholder={`Log weight (${unit})`}
                   placeholderTextColor={colors.textTertiary}
                   style={{
                     flex: 1,
-                    height: 46,
+                    height: 42,
                     borderRadius: radius.md,
                     backgroundColor: colors.background,
                     borderWidth: 1,
                     borderColor: colors.border,
                     paddingHorizontal: spacing.md,
                     color: colors.textPrimary,
-                    fontSize: 16,
+                    fontSize: 15,
                   }}
                 />
-                <Button title="Log" onPress={() => void handleLogBodyWeight()} />
+                <Button title="Log" size="sm" onPress={() => void handleLogBodyWeight()} />
               </View>
             </Card>
 
-            <View style={{ flexDirection: 'row', gap: 6 }}>
+            {/* Segmented Range Switcher */}
+            <View
+              style={{
+                flexDirection: 'row',
+                backgroundColor: colors.surface,
+                borderRadius: radius.md,
+                padding: 4,
+                gap: 4,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
               {BW_RANGES.map((r) => {
                 const selected = bwRange === r.key;
                 return (
@@ -679,12 +739,13 @@ export default function ProgressTabScreen() {
                       paddingVertical: 7,
                       borderRadius: radius.sm,
                       alignItems: 'center',
-                      backgroundColor: selected ? colors.accent : colors.surface,
+                      backgroundColor: selected ? colors.accent : 'transparent',
                     }}
                   >
                     <ThemedText
                       variant="caption"
                       color={selected ? colors.onAccent : colors.textSecondary}
+                      style={{ fontWeight: '600' }}
                     >
                       {r.label}
                     </ThemedText>
@@ -696,31 +757,37 @@ export default function ProgressTabScreen() {
             <Card style={{ gap: spacing.md }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <ThemedText variant="headline">Body Weight Trend</ThemedText>
-                {bwDelta !== null ? (
-                  <Badge
-                    label={`${bwDelta >= 0 ? '+' : ''}${toDisplayWeight(bwDelta, unit, 1)} ${unit}`}
-                    tone={bwDelta === 0 ? 'neutral' : 'accent'}
-                  />
-                ) : null}
+                <ThemedText variant="micro" color={colors.textTertiary}>
+                  {bwEntries.length} {bwEntries.length === 1 ? 'entry' : 'entries'}
+                </ThemedText>
               </View>
               <ProgressionChart data={bwChartData} unitLabel={unit} color={colors.success} />
             </Card>
 
             {bwEntries.length > 0 ? (
-              <Card style={{ gap: spacing.sm }}>
-                <ThemedText variant="headline">Measurements</ThemedText>
-                {bwEntries.map((e) => (
+              <Card style={{ gap: 2 }}>
+                <ThemedText variant="headline" style={{ marginBottom: 6 }}>
+                  Measurements
+                </ThemedText>
+                {bwEntries.map((e, idx) => (
                   <View
                     key={e.id}
                     style={{
                       flexDirection: 'row',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      paddingVertical: 4,
+                      paddingVertical: 10,
+                      borderBottomWidth: idx < bwEntries.length - 1 ? 0.5 : 0,
+                      borderBottomColor: colors.divider,
                     }}
                   >
-                    <View>
-                      <ThemedText variant="bodyMedium">{formatWeight(e.weight, unit)}</ThemedText>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                      <ThemedText
+                        variant="headline"
+                        style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}
+                      >
+                        {formatWeight(e.weight, unit)}
+                      </ThemedText>
                       <ThemedText variant="caption" color={colors.textSecondary}>
                         {formatShortDate(e.recordedAt.slice(0, 10))}
                       </ThemedText>
@@ -729,8 +796,9 @@ export default function ProgressTabScreen() {
                       onPress={() =>
                         void bodyWeightRepository.deleteEntry(e.id, user.id).then(load)
                       }
+                      hitSlop={8}
                     >
-                      <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+                      <Ionicons name="trash-outline" size={17} color={colors.textTertiary} />
                     </Pressable>
                   </View>
                 ))}
