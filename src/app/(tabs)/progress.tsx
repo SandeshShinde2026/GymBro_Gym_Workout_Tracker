@@ -467,26 +467,37 @@ export default function ProgressTabScreen() {
                   onPress={() =>
                     router.push({ pathname: '/exercises/[id]', params: { id: group.exerciseId } })
                   }
-                  style={{ gap: spacing.sm }}
+                  style={{ borderRadius: 16, gap: spacing.md }}
                 >
                   <View
                     style={{
                       flexDirection: 'row',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: 8,
+                      gap: 10,
                     }}
                   >
                     <View style={{ flex: 1, gap: 2 }}>
                       <ThemedText variant="headline">{group.exerciseName}</ThemedText>
                       <ThemedText variant="micro" color={colors.textSecondary}>
-                        {group.exerciseCategory} · Updated {group.latestDate}
+                        {group.exerciseCategory} · {formatShortDate(group.latestDate)}
                       </ThemedText>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="trophy" size={14} color="#F59E0B" />
+                      <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                    </View>
                   </View>
 
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.divider,
+                    }}
+                  >
                     {[
                       {
                         label: 'MAX WEIGHT',
@@ -510,34 +521,44 @@ export default function ProgressTabScreen() {
                           ? `${formatWeight(group.bestVolume.weight, unit)} × ${group.bestVolume.reps}`
                           : ' ',
                       },
-                    ].map((stat) => (
-                      <View
-                        key={stat.label}
-                        style={{
-                          flex: 1,
-                          backgroundColor: colors.background,
-                          borderRadius: radius.md,
-                          paddingVertical: 10,
-                          paddingHorizontal: 8,
-                          gap: 3,
-                          borderWidth: 1,
-                          borderColor: colors.border,
-                        }}
-                      >
-                        <ThemedText
-                          variant="micro"
-                          color={colors.textTertiary}
-                          style={{ fontSize: 10, letterSpacing: 0.4 }}
+                    ].map((stat, idx) => (
+                      <React.Fragment key={stat.label}>
+                        {idx > 0 ? (
+                          <View
+                            style={{
+                              width: 1,
+                              height: 34,
+                              backgroundColor: colors.divider,
+                              marginHorizontal: 8,
+                            }}
+                          />
+                        ) : null}
+                        <View
+                          style={{
+                            flex: 1,
+                            alignItems: idx === 0 ? 'flex-start' : idx === 1 ? 'center' : 'flex-end',
+                            gap: 2,
+                          }}
                         >
-                          {stat.label}
-                        </ThemedText>
-                        <ThemedText variant="subheadline" color={colors.accentText}>
-                          {stat.value}
-                        </ThemedText>
-                        <ThemedText variant="micro" color={colors.textSecondary} numberOfLines={1}>
-                          {stat.sub}
-                        </ThemedText>
-                      </View>
+                          <ThemedText
+                            variant="micro"
+                            color={colors.textTertiary}
+                            style={{ fontSize: 10, letterSpacing: 0.5 }}
+                          >
+                            {stat.label}
+                          </ThemedText>
+                          <ThemedText
+                            variant="headline"
+                            color={idx === 0 ? colors.accentText : colors.textPrimary}
+                            style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}
+                          >
+                            {stat.value}
+                          </ThemedText>
+                          <ThemedText variant="micro" color={colors.textSecondary} numberOfLines={1}>
+                            {stat.sub}
+                          </ThemedText>
+                        </View>
+                      </React.Fragment>
                     ))}
                   </View>
                 </Card>
