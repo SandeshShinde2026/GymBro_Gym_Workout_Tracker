@@ -154,6 +154,24 @@ export function StepsAnalyticsView({
                   TODAY'S MOVEMENT
                 </ThemedText>
               </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Pressable
+                  onPress={() => {
+                    setGoalDraft(String(goal));
+                    setGoalModal(true);
+                  }}
+                  hitSlop={6}
+                >
+                  <Ionicons name="pencil" size={13} color={colors.textTertiary} />
+                </Pressable>
+                <Pressable onPress={onRefresh} hitSlop={6}>
+                  <Ionicons
+                    name={syncing ? 'sync' : 'refresh'}
+                    size={13}
+                    color={colors.accentText}
+                  />
+                </Pressable>
+              </View>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
@@ -186,42 +204,6 @@ export function StepsAnalyticsView({
                   backgroundColor: goalMet ? colors.success : '#3B82F6',
                 }}
               />
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Pressable
-                onPress={() => {
-                  setGoalDraft(String(goal));
-                  setGoalModal(true);
-                }}
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.surfaceElevated,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-              >
-                <ThemedText variant="micro" color={colors.accentText} style={{ fontWeight: '600' }}>
-                  Edit Goal
-                </ThemedText>
-              </Pressable>
-              <Pressable
-                onPress={onRefresh}
-                style={{
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.accentSoft,
-                }}
-              >
-                <Ionicons
-                  name={syncing ? 'sync' : 'refresh'}
-                  size={13}
-                  color={colors.accentText}
-                />
-              </Pressable>
             </View>
           </View>
 
@@ -351,11 +333,11 @@ export function StepsAnalyticsView({
         <View
           style={{
             flex: 1,
-            minHeight: 132,
+            height: 112,
             borderRadius: 16,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: 'rgba(255, 255, 255, 0.12)',
             backgroundColor: '#06132F',
           }}
         >
@@ -369,23 +351,24 @@ export function StepsAnalyticsView({
               bottom: 0,
               width: '100%',
               height: '100%',
+              transform: [{ scale: 1.04 }],
             }}
             resizeMode="cover"
           />
-          <View style={{ padding: 14, gap: 6, flex: 1, justifyContent: 'space-between' }}>
-            <Ionicons name="trending-up" size={20} color="#3B82F6" />
-            <View style={{ gap: 2 }}>
+          <View style={{ padding: 12, flex: 1, justifyContent: 'space-between' }}>
+            <Ionicons name="trending-up" size={18} color="#3B82F6" />
+            <View style={{ gap: 1 }}>
               <ThemedText
-                variant="title1"
+                variant="title2"
                 color="#FFFFFF"
                 style={{ fontWeight: '800', fontVariant: ['tabular-nums'] }}
               >
                 {summary.averageSteps.toLocaleString()}
               </ThemedText>
-              <ThemedText variant="caption" color="#CBD5E1">
+              <ThemedText variant="micro" color="#CBD5E1">
                 Daily average
               </ThemedText>
-              <ThemedText variant="micro" color="#60A5FA">
+              <ThemedText variant="micro" color="#60A5FA" style={{ fontSize: 10 }}>
                 Last 30 days
               </ThemedText>
             </View>
@@ -395,11 +378,11 @@ export function StepsAnalyticsView({
         <View
           style={{
             flex: 1,
-            minHeight: 132,
+            height: 112,
             borderRadius: 16,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: 'rgba(255, 255, 255, 0.12)',
             backgroundColor: '#06132F',
           }}
         >
@@ -413,23 +396,24 @@ export function StepsAnalyticsView({
               bottom: 0,
               width: '100%',
               height: '100%',
+              transform: [{ scale: 1.04 }],
             }}
             resizeMode="cover"
           />
-          <View style={{ padding: 14, gap: 6, flex: 1, justifyContent: 'space-between' }}>
-            <Ionicons name="trophy" size={20} color="#F59E0B" />
-            <View style={{ gap: 2 }}>
+          <View style={{ padding: 12, flex: 1, justifyContent: 'space-between' }}>
+            <Ionicons name="trophy" size={18} color="#F59E0B" />
+            <View style={{ gap: 1 }}>
               <ThemedText
-                variant="title1"
+                variant="title2"
                 color="#FFFFFF"
                 style={{ fontWeight: '800', fontVariant: ['tabular-nums'] }}
               >
                 {summary.bestDaySteps.toLocaleString()}
               </ThemedText>
-              <ThemedText variant="caption" color="#CBD5E1">
+              <ThemedText variant="micro" color="#CBD5E1">
                 Best day
               </ThemedText>
-              <ThemedText variant="micro" color="#94A3B8">
+              <ThemedText variant="micro" color="#94A3B8" style={{ fontSize: 10 }}>
                 {summary.bestDayDate ? formatShortDate(summary.bestDayDate) : 'No data yet'}
               </ThemedText>
             </View>
