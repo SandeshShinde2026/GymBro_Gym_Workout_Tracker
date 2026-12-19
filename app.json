@@ -6,7 +6,7 @@
     "scheme": "gymbro",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/GymBro_Master_Icon_1024.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -16,10 +16,8 @@
     "android": {
       "package": "com.gymbro.workouttracker",
       "adaptiveIcon": {
-        "backgroundColor": "#101114",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/GymBro_Android_Foreground_1024.png",
+        "backgroundImage": "./assets/GymBro_Android_Background_1024.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -52,9 +50,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/GymBro_Android_Foreground_1024.png",
+          "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#101114"
+          "backgroundColor": "#00051B"
         }
       ],
       [
