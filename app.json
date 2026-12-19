@@ -8,11 +8,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#101114"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gymbro.workouttracker",
@@ -52,7 +47,16 @@
         }
       ],
       "react-native-health-connect",
-      "./plugins/withStepCounter"
+      "./plugins/withStepCounter",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#101114"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
