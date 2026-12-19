@@ -105,7 +105,7 @@ export default function GymBroStepsLeaderboardScreen() {
   };
 
   // Ring geometry
-  const ringSize = 104;
+  const ringSize = 96;
   const strokeWidth = 8;
   const ringRadius = (ringSize - strokeWidth) / 2;
   const circumference = 2 * Math.PI * ringRadius;
@@ -185,28 +185,46 @@ export default function GymBroStepsLeaderboardScreen() {
         {/* Electric Blue Running Shoe Hero Banner */}
         <View
           style={{
-            height: 152,
+            height: 156,
             borderRadius: 18,
             overflow: 'hidden',
             borderWidth: 1,
             borderColor: 'rgba(59, 130, 246, 0.35)',
             backgroundColor: '#06132F',
-            justifyContent: 'center',
-            paddingHorizontal: spacing.lg,
           }}
         >
           <Image
             source={HERO_IMAGE}
-            style={StyleSheet.absoluteFill}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              height: '100%',
+            }}
             resizeMode="cover"
           />
           <View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: 'rgba(6, 15, 36, 0.38)' },
-            ]}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(6, 15, 36, 0.25)',
+            }}
           />
-          <View style={{ gap: 6, maxWidth: '64%' }}>
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              paddingHorizontal: spacing.lg,
+              gap: 6,
+              maxWidth: '68%',
+            }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="trophy" size={14} color="#38BDF8" />
               <ThemedText
@@ -297,12 +315,12 @@ export default function GymBroStepsLeaderboardScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 12,
+              gap: 16,
             }}
           >
-            {/* Left Side: Steps + Stats Pill */}
-            <View style={{ flex: 1, gap: 12 }}>
-              <View style={{ gap: 4 }}>
+            {/* Left Side: Steps + Borderless Stats Row */}
+            <View style={{ flex: 1, gap: 10 }}>
+              <View style={{ gap: 2 }}>
                 <ThemedText
                   variant="micro"
                   color={colors.textSecondary}
@@ -313,11 +331,18 @@ export default function GymBroStepsLeaderboardScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <ThemedText
                     variant="largeTitle"
-                    style={{ fontSize: 36, lineHeight: 42, fontWeight: '800', fontVariant: ['tabular-nums'] }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={{
+                      fontSize: 34,
+                      lineHeight: 40,
+                      fontWeight: '800',
+                      fontVariant: ['tabular-nums'],
+                    }}
                   >
                     {mySteps.toLocaleString()}
                   </ThemedText>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+                  <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
                 </View>
               </View>
 
@@ -325,33 +350,26 @@ export default function GymBroStepsLeaderboardScreen() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  alignSelf: 'flex-start',
-                  backgroundColor: colors.surfaceElevated,
-                  borderRadius: 10,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  gap: 8,
+                  gap: 6,
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Ionicons name="flame" size={13} color="#F59E0B" />
-                  <ThemedText variant="micro" color={colors.textSecondary}>
-                    {stepTracker.summary.streakDays}d streak
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Ionicons name="flame" size={12} color="#F59E0B" />
+                  <ThemedText variant="micro" color={colors.textSecondary} style={{ fontSize: 11 }}>
+                    {stepTracker.summary.streakDays}d
                   </ThemedText>
                 </View>
-                <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
+                <View style={{ width: 1, height: 10, backgroundColor: colors.divider }} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Ionicons name="location" size={12} color="#60A5FA" />
-                  <ThemedText variant="micro" color={colors.textSecondary}>
+                  <Ionicons name="location" size={11} color="#60A5FA" />
+                  <ThemedText variant="micro" color={colors.textSecondary} style={{ fontSize: 11 }}>
                     {estKm} km
                   </ThemedText>
                 </View>
-                <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
+                <View style={{ width: 1, height: 10, backgroundColor: colors.divider }} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Ionicons name="flash" size={12} color="#FACC15" />
-                  <ThemedText variant="micro" color={colors.textSecondary}>
+                  <Ionicons name="flash" size={11} color="#FACC15" />
+                  <ThemedText variant="micro" color={colors.textSecondary} style={{ fontSize: 11 }}>
                     {estKcal.toLocaleString()} kcal
                   </ThemedText>
                 </View>
