@@ -39,6 +39,12 @@ export function nowUTCISO(): string {
   return new Date().toISOString();
 }
 
+export function addDaysISO(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function addDaysToISODate(isoDate: string, deltaDays: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));

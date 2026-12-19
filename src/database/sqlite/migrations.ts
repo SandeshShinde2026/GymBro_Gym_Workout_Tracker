@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { SEEDED_EXERCISES } from '@/database/seeds/exercises';
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 async function seedBuiltInExercises(db: SQLiteDatabase): Promise<void> {
   const now = new Date().toISOString();
@@ -253,6 +253,42 @@ export async function runMigrations(db: SQLiteDatabase): Promise<void> {
         `ALTER TABLE users ADD COLUMN share_stats_with_bros INTEGER NOT NULL DEFAULT 1;`
       );
     }
+    await db.execAsync(`PRAGMA user_version = 4;`);
+  }
+
+  if (currentVersion < 5) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS daily_steps (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        steps INTEGER NOT NULL DEFAULT 0,
+        goal INTEGER NOT NULL DEFAULT 10000,
+        source TEXT NOT NULL DEFAULT 'sensor',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        synced_at TEXT,
+        UNIQUE(user_id, date)
+      );
+      CREATE INDEX IF NOT EXISTS idx_daily_steps_user_date ON daily_steps(user_id, date DESC);
+
+      CREATE TABLE IF NOT EXISTS step_hourly_buckets (
+        date TEXT NOT NULL,
+        hour INTEGER NOT NULL CHECK (hour >= 0 AND hour <= 23),
+        hardware_steps INTEGER NOT NULL DEFAULT 0,
+        health_connect_steps INTEGER NOT NULL DEFAULT 0,
+        fused_steps INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (date, hour)
+      );
+
+      CREATE TABLE IF NOT EXISTS step_sensor_state (
+        id TEXT PRIMARY KEY NOT NULL,
+        last_raw_steps INTEGER NOT NULL DEFAULT 0,
+        last_boot_time_ms INTEGER NOT NULL DEFAULT 0,
+        last_snapshot_at TEXT NOT NULL
+      );
+    `);
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }
 }

@@ -41,7 +41,17 @@
           "color": "#2F6BFF"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "GymBro reads your daily step count from Apple Health to display your daily movement alongside your workouts.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": true
+        }
+      ],
+      "react-native-health-connect",
+      "./plugins/withStepCounter"
     ],
     "experiments": {
       "typedRoutes": true

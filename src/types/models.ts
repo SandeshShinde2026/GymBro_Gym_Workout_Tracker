@@ -208,7 +208,8 @@ export type SyncEntityType =
   | 'workout_sets'
   | 'personal_records'
   | 'fitness_goals'
-  | 'body_weight_entries';
+  | 'body_weight_entries'
+  | 'daily_steps';
 
 export interface WeeklyPlanDay {
   id: string;
@@ -369,4 +370,33 @@ export interface BroTimelinePoint {
   broBestE1rmKg: number | null;
   myMaxWeightKg: number | null;
   broMaxWeightKg: number | null;
+}
+
+export type StepSource = 'healthkit' | 'fused_android' | 'sensor' | 'health_connect';
+
+export interface DailyStepsEntry {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  steps: number;
+  goal: number;
+  source: StepSource;
+  createdAt: string;
+  updatedAt: string;
+  syncedAt: string | null;
+}
+
+export interface StepHourlyBucket {
+  date: string; // YYYY-MM-DD
+  hour: number; // 0..23
+  hardwareSteps: number;
+  healthConnectSteps: number;
+  fusedSteps: number;
+  updatedAt: string;
+}
+
+export interface StepSensorState {
+  lastRawSteps: number;
+  lastBootTimeMs: number;
+  lastSnapshotAt: string;
 }

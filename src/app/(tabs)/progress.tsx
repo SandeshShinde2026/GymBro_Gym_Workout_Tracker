@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { StepsAnalyticsView } from '@/components/StepsAnalyticsView';
 import {
   Badge,
   Button,
@@ -28,6 +29,7 @@ import { exerciseRepository } from '@/database/repositories/exerciseRepository';
 import { goalRepository } from '@/database/repositories/goalRepository';
 import { prRepository } from '@/database/repositories/prRepository';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { useStepTracker } from '@/hooks/useStepTracker';
 import { calculateGoalProgressPercent } from '@/services/goalEvaluationService';
 import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -59,8 +61,22 @@ export default function ProgressTabScreen() {
   const { kpiColumns } = useResponsiveLayout();
   const kpiCardWidth = kpiColumns === 3 ? '31.8%' : '48.5%';
   const user = useAuthStore((s) => s.user);
+  const params = useLocalSearchParams<{ section?: string }>();
+  const stepTracker = useStepTracker(30);
 
-  const [section, setSection] = useState<'stats' | 'prs' | 'goals' | 'weight'>('stats');
+  const [section, setSection] = useState<'stats' | 'steps' | 'prs' | 'goals' | 'weight'>('stats');
+
+  useEffect(() => {
+    if (
+      params.section === 'steps' ||
+      params.section === 'stats' ||
+      params.section === 'prs' ||
+      params.section === 'goals' ||
+      params.section === 'weight'
+    ) {
+      setSection(params.section);
+    }
+  }, [params.section]);
   const [periodDays, setPeriodDays] = useState<7 | 30>(7);
   const [periodStats, setPeriodStats] = useState<PeriodTrainingStats | null>(null);
   const [allPRs, setAllPRs] = useState<PersonalRecordWithExercise[]>([]);
@@ -266,6 +282,7 @@ export default function ProgressTabScreen() {
           {(
             [
               { key: 'stats', label: 'Stats' },
+              { key: 'steps', label: 'Steps' },
               { key: 'prs', label: 'PRs' },
               { key: 'goals', label: 'Goals' },
               { key: 'weight', label: 'Weight' },
@@ -646,6 +663,21 @@ export default function ProgressTabScreen() {
               </Card>
             ) : null}
           </View>
+        ) : null}
+
+        {/* Steps Analytics */}
+        {section === 'steps' ? (
+          <StepsAnalyticsView
+            todaySteps={stepTracker.todaySteps}
+            goal={stepTracker.dailyStepGoal}
+            history={stepTracker.history}
+            summary={stepTracker.summary}
+            availability={stepTracker.availability}
+            syncing={stepTracker.syncing}
+            onRefresh={() => void stepTracker.refreshSteps()}
+            onRequestAccess={() => void stepTracker.requestAccess()}
+            onUpdateGoal={(nextGoal) => void stepTracker.updateStepGoal(nextGoal)}
+          />
         ) : null}
       </ScrollView>
 

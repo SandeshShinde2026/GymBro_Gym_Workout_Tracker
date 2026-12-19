@@ -19,6 +19,7 @@ const ENTITY_PUSH_ORDER: Record<SyncEntityType, number> = {
   personal_records: 9,
   fitness_goals: 10,
   body_weight_entries: 11,
+  daily_steps: 12,
 };
 
 let activeSyncPromise: Promise<void> | null = null;
@@ -620,6 +621,35 @@ export const syncService = {
           row.workout_set_id as string,
           row.created_at as string,
           row.updated_at as string,
+        ]
+      );
+    }
+
+    // Daily Steps
+    const dailySteps = await fetchTable<Record<string, unknown>>('daily_steps');
+    for (const row of dailySteps) {
+      if (dirtyKeys.has(`daily_steps:${row.id}`)) continue;
+      await db.runAsync(
+        `INSERT INTO daily_steps (
+          id, user_id, date, steps, goal, source, created_at, updated_at, synced_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, date) DO UPDATE SET
+          steps = MAX(daily_steps.steps, excluded.steps),
+          goal = excluded.goal,
+          source = excluded.source,
+          updated_at = excluded.updated_at,
+          synced_at = excluded.synced_at
+        WHERE excluded.updated_at >= daily_steps.updated_at`,
+        [
+          row.id as string,
+          row.user_id as string,
+          row.date as string,
+          Number(row.steps ?? 0),
+          Number(row.goal ?? 10000),
+          (row.source as string) ?? 'sensor',
+          row.created_at as string,
+          row.updated_at as string,
+          nowUTCISO(),
         ]
       );
     }

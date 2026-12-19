@@ -4,11 +4,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { GymBroLogo } from '@/components/GymBroLogo';
 import { LogWorkoutSheet } from '@/components/LogWorkoutSheet';
+import { StepCounterCard } from '@/components/StepCounterCard';
 import { WorkoutHeroBackground } from '@/components/WorkoutHeroBackground';
 import { StrengthSparkline } from '@/components/charts/StrengthSparkline';
 import type { ChartPoint } from '@/components/charts/ProgressionChart';
 import { Card, Divider, ScreenContainer, ThemedText } from '@/components/ui';
 import { workoutRepository } from '@/database/repositories/workoutRepository';
+import { useStepTracker } from '@/hooks/useStepTracker';
 import { syncService } from '@/services/syncService';
 import { countCompletedSets } from '@/services/volumeService';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -49,6 +51,7 @@ export default function HomeDashboardScreen() {
   const { colors, radius, spacing } = useTheme();
   const user = useAuthStore((s) => s.user);
   const syncStatus = useSyncStore((s) => s.status);
+  const stepTracker = useStepTracker(30);
 
   const [refreshing, setRefreshing] = useState(false);
   const [logSheetVisible, setLogSheetVisible] = useState(false);
@@ -93,7 +96,7 @@ export default function HomeDashboardScreen() {
     if (!user) return;
     setRefreshing(true);
     try {
-      await syncService.syncNow(user.id);
+      await Promise.all([syncService.syncNow(user.id), stepTracker.refreshSteps()]);
       await loadDashboard();
     } finally {
       setRefreshing(false);
@@ -465,6 +468,18 @@ export default function HomeDashboardScreen() {
             </View>
           </Card>
         </View>
+
+        {/* Always-On OS Step Counter */}
+        <StepCounterCard
+          steps={stepTracker.todaySteps}
+          goal={stepTracker.dailyStepGoal}
+          availability={stepTracker.availability}
+          syncing={stepTracker.syncing}
+          onRequestAccess={() => void stepTracker.requestAccess()}
+          onPressCard={() =>
+            router.push({ pathname: '/(tabs)/progress', params: { section: 'steps' } })
+          }
+        />
 
         {/* Recent Personal Records */}
         <View style={{ gap: 8 }}>
