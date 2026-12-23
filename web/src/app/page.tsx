@@ -52,32 +52,32 @@ const STORY_BEATS = [
 const FAQS = [
   {
     q: 'What is GymBro?',
-    a: 'GymBro is a modern gym workout tracking and fitness progress application for iOS and Android. It lets you log every set, detect personal records automatically, analyze training volume, and stay motivated with friends.',
+    a: 'GymBro is a gym workout tracker and daily step-counting app for iOS and Android. It lets you log workouts offline-first, detect personal records automatically, track daily steps via Apple HealthKit and Android Health Connect, and compare progress with your GymBros.',
     defaultOpen: true,
   },
   {
-    q: 'Is GymBro free?',
-    a: 'Yes. GymBro offers a generous free tier with unlimited workout logging, core analytics, and friend leaderboards. Advanced analytics and unlimited custom templates are available with GymBro Pro.',
+    q: 'Is GymBro completely free?',
+    a: 'Yes. GymBro is 100% free to use with no subscriptions, no paywalls, and no ads. All workout logging, analytics, step tracking, and GymBro comparison features are included.',
   },
   {
-    q: 'Can I add custom exercises?',
-    a: 'Yes. Alongside our built-in exercise library, you can create custom exercises with target muscle groups, equipment types, and unit preferences.',
+    q: 'Does GymBro work offline at the gym?',
+    a: 'Yes. Workouts, sets, custom exercises, and body weight entries are saved locally on your device first so you can log without Wi-Fi or cell signal, and automatically sync to the cloud when you reconnect.',
   },
   {
-    q: 'Does GymBro automatically calculate PRs?',
-    a: 'Yes. Every logged set is compared against your historical bests for that movement to highlight new weight, rep-max, and estimated 1RM records automatically.',
+    q: 'How does daily step tracking work?',
+    a: 'On iOS, GymBro syncs with Apple HealthKit and CoreMotion; on Android, it combines your device hardware step sensor with Google Health Connect so your daily step counts stay accurate even when the app is closed.',
   },
   {
-    q: 'Can I track multiple sets?',
-    a: 'Yes. You can log as many warm-up and working sets as you need per exercise, each with independent weight and repetition values.',
+    q: 'Can I add custom exercises and weekly plans?',
+    a: 'Yes. Alongside the built-in exercise library, you can create custom exercises, set up your 7-day weekly split, and get automatic personal record (PR) detection for every lift.',
   },
   {
-    q: 'Can I connect with friends?',
-    a: 'Yes. Add gym buddies to compare weekly step rankings, workout streaks, and training volume on your private leaderboard.',
+    q: 'Can I connect and compare with friends?',
+    a: 'Yes. Add your friends as GymBros to compare daily and weekly step leaderboards, workout consistency, and lift stats side by side.',
   },
   {
-    q: 'Is GymBro available on iOS and Android?',
-    a: 'Yes. GymBro is built natively for both iOS and Android, with seamless cloud sync across devices.',
+    q: 'Can I export or delete my data?',
+    a: "Yes. You can export your personal data as JSON anytime or permanently delete your account and all associated cloud data directly from the app's Settings screen.",
   },
 ];
 
