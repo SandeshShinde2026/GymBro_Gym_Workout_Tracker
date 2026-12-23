@@ -243,6 +243,29 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      {/* Legal & Health Disclosures */}
+      <Card style={{ gap: spacing.sm }}>
+        <ThemedText variant="headline">Legal & Compliance</ThemedText>
+        <Button
+          title="Privacy Policy"
+          variant="secondary"
+          size="sm"
+          onPress={() => router.push('/legal/privacy' as never)}
+        />
+        <Button
+          title="Terms of Service"
+          variant="secondary"
+          size="sm"
+          onPress={() => router.push('/legal/terms' as never)}
+        />
+        <Button
+          title="Health & Step Data Usage"
+          variant="ghost"
+          size="sm"
+          onPress={() => router.push('/steps/privacy-rationale' as never)}
+        />
+      </Card>
+
       {/* Data & Account */}
       <Card style={{ gap: spacing.md }}>
         <ThemedText variant="headline">Data & Privacy</ThemedText>

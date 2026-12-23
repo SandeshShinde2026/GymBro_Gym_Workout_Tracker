@@ -207,11 +207,56 @@ export default function BroHeadToHeadScreen() {
         </ThemedText>
 
         <Pressable
-          onPress={() => setConfirmRemove(true)}
-          accessibilityLabel="Remove Gym Bro"
+          onPress={() => {
+            if (!id) return;
+            Alert.alert(
+              data?.bro.displayName ?? 'GymBro Options',
+              'Manage this GymBro connection',
+              [
+                {
+                  text: 'Remove Gym Bro',
+                  onPress: () => setConfirmRemove(true),
+                },
+                {
+                  text: 'Report User',
+                  onPress: () => {
+                    void gymBroService
+                      .reportBro(id, 'Inappropriate profile or activity')
+                      .then(() => Alert.alert('Reported', 'Thank you. This user has been reported for review.'))
+                      .catch((e) => Alert.alert('Error', e instanceof Error ? e.message : 'Unable to report user'));
+                  },
+                },
+                {
+                  text: 'Block User',
+                  style: 'destructive',
+                  onPress: () => {
+                    Alert.alert(
+                      'Block User?',
+                      'This will remove them from your GymBros and prevent future interactions.',
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Block',
+                          style: 'destructive',
+                          onPress: () => {
+                            void gymBroService
+                              .blockBro(id)
+                              .then(() => router.back())
+                              .catch((e) => Alert.alert('Error', e instanceof Error ? e.message : 'Unable to block user'));
+                          },
+                        },
+                      ]
+                    );
+                  },
+                },
+                { text: 'Cancel', style: 'cancel' },
+              ]
+            );
+          }}
+          accessibilityLabel="GymBro Safety Options"
           style={{ padding: 6 }}
         >
-          <Ionicons name="person-remove-outline" size={20} color={colors.danger} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
         </Pressable>
       </View>
 

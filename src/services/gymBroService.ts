@@ -212,4 +212,22 @@ export const gymBroService = {
       broMaxWeightKg: row.bro_max_weight_kg != null ? Number(row.bro_max_weight_kg) : null,
     }));
   },
+
+  async blockBro(targetUserId: string): Promise<void> {
+    const client = requireSupabase();
+    const { error } = await client.rpc('block_gym_bro', {
+      p_target_id: targetUserId,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async reportBro(targetUserId: string, reason: string, details = ''): Promise<void> {
+    const client = requireSupabase();
+    const { error } = await client.rpc('report_gym_bro', {
+      p_target_id: targetUserId,
+      p_reason: reason,
+      p_details: details,
+    });
+    if (error) throw new Error(error.message);
+  },
 };

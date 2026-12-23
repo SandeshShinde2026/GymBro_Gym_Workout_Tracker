@@ -189,6 +189,29 @@ module.exports = function withStepCounter(config) {
             ],
           });
         }
+        const hasAndroid14Rationale = mainActivity['intent-filter'].some((f) =>
+          (f.action || []).some(
+            (a) => a.$?.['android:name'] === 'android.intent.action.VIEW_PERMISSION_USAGE'
+          )
+        );
+        if (!hasAndroid14Rationale) {
+          mainActivity['intent-filter'].push({
+            action: [
+              {
+                $: {
+                  'android:name': 'android.intent.action.VIEW_PERMISSION_USAGE',
+                },
+              },
+            ],
+            category: [
+              {
+                $: {
+                  'android:name': 'android.intent.category.HEALTH_PERMISSIONS',
+                },
+              },
+            ],
+          });
+        }
       }
     }
     return cfg;

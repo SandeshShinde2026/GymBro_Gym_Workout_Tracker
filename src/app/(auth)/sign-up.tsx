@@ -120,6 +120,25 @@ export default function SignUpScreen() {
         />
       </Card>
 
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 }}>
+        <ThemedText variant="caption" color={colors.textSecondary}>
+          By creating an account, you agree to our
+        </ThemedText>
+        <Pressable onPress={() => router.push('/legal/terms' as never)}>
+          <ThemedText variant="caption" color={colors.accentText}>
+            Terms
+          </ThemedText>
+        </Pressable>
+        <ThemedText variant="caption" color={colors.textSecondary}>
+          and
+        </ThemedText>
+        <Pressable onPress={() => router.push('/legal/privacy' as never)}>
+          <ThemedText variant="caption" color={colors.accentText}>
+            Privacy Policy
+          </ThemedText>
+        </Pressable>
+      </View>
+
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
         <ThemedText variant="body" color={colors.textSecondary}>
           Already have an account?

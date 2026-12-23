@@ -11,10 +11,15 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gymbro.workouttracker",
-      "appleTeamId": "X6YB2FTD9X"
+      "buildNumber": "1",
+      "appleTeamId": "X6YB2FTD9X",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.gymbro.workouttracker",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/GymBro_Android_Foreground_1024.png",
         "backgroundImage": "./assets/GymBro_Android_Background_1024.png"
