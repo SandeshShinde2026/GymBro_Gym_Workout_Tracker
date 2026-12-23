@@ -1,4 +1,6 @@
 import {
+  computeDailyFusedSteps,
+  computeSameDaySensorDelta,
   computeSensorDelta,
   computeStepGoalStreak,
   computeStepSummary,
@@ -87,5 +89,36 @@ describe('stepFusion', () => {
     expect(summary.bestDayDate).toBe('2026-12-18');
     expect(summary.goalHits).toBe(3);
     expect(summary.averageSteps).toBe(Math.round((11200 + 10500 + 12400 + 4200) / 4));
+  });
+
+  it('prevents cross-midnight sensor delta leakage into today', () => {
+    const yesterdayRes = computeSameDaySensorDelta({
+      currentRawSteps: 18400,
+      currentBootTimeMs: 1_700_000_000_000,
+      prevRawSteps: 8000,
+      prevBootTimeMs: 1_700_000_000_000,
+      lastSnapshotAt: '2026-12-22T22:15:00',
+      todayISO: '2026-12-23',
+    });
+    expect(yesterdayRes).toEqual({ delta: 0, resetDetected: false });
+
+    const sameDayRes = computeSameDaySensorDelta({
+      currentRawSteps: 19250,
+      currentBootTimeMs: 1_700_000_000_000,
+      prevRawSteps: 18400,
+      prevBootTimeMs: 1_700_000_000_000,
+      lastSnapshotAt: '2026-12-23T09:15:00',
+      todayISO: '2026-12-23',
+    });
+    expect(sameDayRes).toEqual({ delta: 850, resetDetected: false });
+  });
+
+  it('fuses daily Health Connect and hardware totals without 2x double-counting', () => {
+    // Walking 10,880 steps all day while app was closed must equal 10,880, never 21,760
+    expect(computeDailyFusedSteps(10880, 10880)).toBe(10880);
+    // Health Connect has full day when hardware only tracked afternoon
+    expect(computeDailyFusedSteps(10880, 2500)).toBe(10880);
+    // Hardware slightly ahead of Health Connect sync
+    expect(computeDailyFusedSteps(10880, 10920)).toBe(10920);
   });
 });

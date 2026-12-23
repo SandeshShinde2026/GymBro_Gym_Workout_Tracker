@@ -238,6 +238,11 @@ export const stepRepository = {
     return res.totalSteps;
   },
 
+  async clearHourlyBucketsForDate(date: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(`DELETE FROM step_hourly_buckets WHERE date = ?`, [date]);
+  },
+
   async getSensorState(): Promise<StepSensorState | null> {
     const db = await getDatabase();
     const row = await db.getFirstAsync<SensorStateRow>(

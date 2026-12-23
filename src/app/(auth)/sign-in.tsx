@@ -5,6 +5,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { GymBroLogo } from '@/components/GymBroLogo';
+import { PasswordInput } from '@/components/auth/PasswordInput';
+import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons';
 import { Button, Card, Input, ScreenContainer, ThemedText } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -50,14 +52,29 @@ export default function SignInScreen() {
   };
 
   return (
-    <ScreenContainer scroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: spacing.xl }}>
+    <ScreenContainer
+      scroll
+      ambientVariant="home"
+      edges={['top', 'bottom']}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'center',
+        paddingVertical: spacing.xl,
+        gap: spacing.xl,
+      }}
+    >
       <View style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <GymBroLogo size={46} framed />
-          <ThemedText variant="largeTitle">GymBro</ThemedText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <GymBroLogo size={52} framed />
+          <View style={{ gap: 2 }}>
+            <ThemedText variant="largeTitle">GymBro</ThemedText>
+            <ThemedText variant="caption" color={colors.accentText}>
+              STRENGTH & STEP TRACKER
+            </ThemedText>
+          </View>
         </View>
         <ThemedText variant="body" color={colors.textSecondary}>
-          Your personal digital strength journal. Every rep counts.
+          Welcome back. Log your lifts, track your steps, and compete with your GymBros.
         </ThemedText>
       </View>
 
@@ -69,7 +86,9 @@ export default function SignInScreen() {
             <Input
               label="Email"
               autoCapitalize="none"
+              autoComplete="email"
               keyboardType="email-address"
+              returnKeyType="next"
               placeholder="you@example.com"
               onBlur={onBlur}
               onChangeText={onChange}
@@ -83,12 +102,14 @@ export default function SignInScreen() {
           control={control}
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
-            <Input
+            <PasswordInput
               label="Password"
-              secureTextEntry
+              autoComplete="password"
+              returnKeyType="done"
               placeholder="••••••••"
               onBlur={onBlur}
               onChangeText={onChange}
+              onSubmitEditing={() => void handleSubmit(onSubmit)()}
               value={value}
               error={errors.password?.message}
             />
@@ -96,8 +117,8 @@ export default function SignInScreen() {
         />
 
         <Link href="/(auth)/forgot-password" asChild>
-          <Pressable style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
-            <ThemedText variant="subheadline" color={colors.accent}>
+          <Pressable style={{ alignSelf: 'flex-end', paddingVertical: 2 }}>
+            <ThemedText variant="subheadline" color={colors.accentText}>
               Forgot password?
             </ThemedText>
           </Pressable>
@@ -110,7 +131,9 @@ export default function SignInScreen() {
           size="lg"
         />
 
-        {!isSupabaseConfigured ? (
+        {isSupabaseConfigured ? (
+          <SocialAuthButtons disabled={submitting} mode="signin" />
+        ) : (
           <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
             <ThemedText variant="caption" color={colors.textSecondary} style={{ textAlign: 'center' }}>
               Supabase env keys not set yet — use Offline Local Mode to test all local features.
@@ -121,16 +144,16 @@ export default function SignInScreen() {
               onPress={handleOfflineStart}
             />
           </View>
-        ) : null}
+        )}
       </Card>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
         <ThemedText variant="body" color={colors.textSecondary}>
           New to GymBro?
         </ThemedText>
         <Link href="/(auth)/sign-up" asChild>
-          <Pressable>
-            <ThemedText variant="bodyMedium" color={colors.accent}>
+          <Pressable hitSlop={8}>
+            <ThemedText variant="bodyMedium" color={colors.accentText}>
               Create account
             </ThemedText>
           </Pressable>

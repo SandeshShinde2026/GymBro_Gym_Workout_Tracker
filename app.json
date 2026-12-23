@@ -10,7 +10,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gymbro.workouttracker",
+      "usesAppleSignIn": true,
+      "bundleIdentifier": "com.svnate.gymbro",
       "buildNumber": "1",
       "appleTeamId": "X6YB2FTD9X",
       "infoPlist": {
@@ -18,7 +19,7 @@
       }
     },
     "android": {
-      "package": "com.gymbro.workouttracker",
+      "package": "com.svnate.gymbro",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/GymBro_Android_Foreground_1024.png",
@@ -68,7 +69,9 @@
             "minSdkVersion": 26
           }
         }
-      ]
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

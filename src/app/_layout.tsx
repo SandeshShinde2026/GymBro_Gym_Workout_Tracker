@@ -4,6 +4,8 @@ import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import { getSupabaseClient } from '@/services/supabase';
 import { syncService } from '@/services/syncService';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -22,11 +24,46 @@ function RootNavigator() {
   const segments = useSegments();
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const user = useAuthStore((s) => s.user);
+  const isPasswordRecovery = useAuthStore((s) => s.isPasswordRecovery);
   const initialize = useAuthStore((s) => s.initialize);
+  const handleAuthRedirectUrl = useAuthStore((s) => s.handleAuthRedirectUrl);
+  const setPasswordRecovery = useAuthStore((s) => s.setPasswordRecovery);
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    const processUrl = async (url: string | null) => {
+      if (!url) return;
+      try {
+        const result = await handleAuthRedirectUrl(url);
+        if (result === 'recovery') {
+          router.replace('/(auth)/reset-password' as never);
+        }
+      } catch {
+        // Ignore malformed or expired redirect links
+      }
+    };
+
+    void Linking.getInitialURL().then(processUrl);
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      void processUrl(url);
+    });
+
+    const supabase = getSupabaseClient();
+    const authSub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        router.replace('/(auth)/reset-password' as never);
+      }
+    });
+
+    return () => {
+      sub.remove();
+      authSub?.data.subscription.unsubscribe();
+    };
+  }, [handleAuthRedirectUrl, setPasswordRecovery]);
 
   useEffect(() => {
     if (!isInitialized || !user) return;
@@ -46,13 +83,14 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!isInitialized) return;
+    if (isPasswordRecovery) return;
     const inAuthGroup = segments[0] === '(auth)';
     if (!user && !inAuthGroup) {
       router.replace('/(auth)/sign-in');
     } else if (user && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isInitialized, user, segments]);
+  }, [isInitialized, user, isPasswordRecovery, segments]);
 
   if (!isInitialized) {
     return (

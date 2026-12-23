@@ -7,7 +7,7 @@ const {
 const fs = require('fs');
 const path = require('path');
 
-const STEP_SENSOR_MODULE_KT = `package com.gymbro.workouttracker
+const STEP_SENSOR_MODULE_KT = `package com.svnate.gymbro
 
 import android.content.Context
 import android.hardware.Sensor
@@ -121,7 +121,7 @@ class StepSensorModule(private val reactContext: ReactApplicationContext) :
 }
 `;
 
-const STEP_SENSOR_PACKAGE_KT = `package com.gymbro.workouttracker
+const STEP_SENSOR_PACKAGE_KT = `package com.svnate.gymbro
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -233,7 +233,7 @@ module.exports = function withStepCounter(config) {
     async (cfg) => {
       const pkgDir = path.join(
         cfg.modRequest.platformProjectRoot,
-        'app/src/main/java/com/gymbro/workouttracker'
+        'app/src/main/java/com/svnate/gymbro'
       );
       fs.mkdirSync(pkgDir, { recursive: true });
       fs.writeFileSync(path.join(pkgDir, 'StepSensorModule.kt'), STEP_SENSOR_MODULE_KT);

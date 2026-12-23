@@ -7,7 +7,11 @@ import {
 } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { stepRepository } from '@/database/repositories/stepRepository';
-import { computeSensorDelta } from '@/services/stepFusion';
+import { userRepository } from '@/database/repositories/userRepository';
+import {
+  computeDailyFusedSteps,
+  computeSameDaySensorDelta,
+} from '@/services/stepFusion';
 import type { DailyStepsEntry, StepSource } from '@/types/models';
 import { addDaysISO, getTodayDeviceDateISO } from '@/utils/dates';
 
@@ -301,11 +305,25 @@ export const stepService = {
     daysBack: number
   ): Promise<DailyStepsEntry | null> {
     const now = new Date();
-    const currentHour = now.getHours();
     let hasSensor = false;
     let hasHealthConnect = false;
+    let hcTodayTotal = 0;
 
-    // 1. Hardware Engine: snapshot cumulative TYPE_STEP_COUNTER and attribute delta to current hour
+    // Load today's accumulated same-day hardware step total
+    let hardwareTodayTotal = 0;
+    try {
+      const rawPref = await userRepository.getPreference('android_hw_daily_steps');
+      if (rawPref) {
+        const parsed = JSON.parse(rawPref) as { date?: string; steps?: number };
+        if (parsed.date === todayISO && typeof parsed.steps === 'number') {
+          hardwareTodayTotal = Math.max(0, Math.round(parsed.steps));
+        }
+      }
+    } catch {
+      hardwareTodayTotal = 0;
+    }
+
+    // 1. Hardware Engine: snapshot cumulative TYPE_STEP_COUNTER strictly within todayISO
     if (NativeStepSensor) {
       try {
         hasSensor = await NativeStepSensor.isHardwareSensorAvailable();
@@ -313,16 +331,22 @@ export const stepService = {
           const snapshot = await NativeStepSensor.getCurrentSensorSnapshot();
           if (snapshot) {
             const prevState = await stepRepository.getSensorState();
-            const { delta } = computeSensorDelta({
+            const { delta } = computeSameDaySensorDelta({
               currentRawSteps: snapshot.rawSteps,
               currentBootTimeMs: snapshot.bootTimeMs,
               prevRawSteps: prevState?.lastRawSteps ?? 0,
               prevBootTimeMs: prevState?.lastBootTimeMs ?? 0,
+              lastSnapshotAt: prevState?.lastSnapshotAt ?? null,
+              todayISO,
             });
             await stepRepository.saveSensorState(snapshot.rawSteps, snapshot.bootTimeMs);
             if (delta > 0) {
-              await stepRepository.addHardwareDeltaToCurrentHour(todayISO, currentHour, delta);
+              hardwareTodayTotal += delta;
             }
+            await userRepository.setPreference(
+              'android_hw_daily_steps',
+              JSON.stringify({ date: todayISO, steps: hardwareTodayTotal })
+            );
           }
         }
       } catch {
@@ -330,7 +354,7 @@ export const stepService = {
       }
     }
 
-    // 2. Health Connect Engine: aggregate hourly buckets for today + backfill recent days
+    // 2. Health Connect Engine: authoritative deduplicated daily totals for today + recent days
     const hc = await getHealthConnectModule();
     if (hc) {
       try {
@@ -343,7 +367,8 @@ export const stepService = {
           );
           if (canRead) {
             hasHealthConnect = true;
-            // Backfill previous days directly from Health Connect if hardware buckets aren't present
+
+            // Authoritatively backfill previous days from Health Connect (self-heals inflated days)
             for (let offset = daysBack - 1; offset >= 1; offset--) {
               const dISO = addDaysISO(todayISO, -offset);
               const agg = await hc.aggregateRecord({
@@ -355,43 +380,30 @@ export const stepService = {
                 },
               });
               const hcSteps = Math.max(0, Math.round(agg.COUNT_TOTAL ?? 0));
-              const existing = await stepRepository.getByDate(userId, dISO);
-              if (hcSteps > (existing?.steps ?? 0)) {
+              if (hcSteps > 0) {
                 await stepRepository.upsertDailySteps(
                   userId,
                   dISO,
                   hcSteps,
                   dailyGoal,
-                  existing ? 'fused_android' : 'health_connect'
+                  'health_connect'
                 );
               }
             }
 
-            // Hourly buckets for today so morning Health Connect + afternoon sensor fuse cleanly
-            const todayStart = startOfLocalDay(todayISO);
-            const hourlyAgg = await hc.aggregateGroupByDuration({
+            // Authoritative full-day total for today (Health Connect deduplicates all sources)
+            const todayAgg = await hc.aggregateRecord({
               recordType: 'Steps',
               timeRangeFilter: {
                 operator: 'between',
-                startTime: todayStart.toISOString(),
+                startTime: startOfLocalDay(todayISO).toISOString(),
                 endTime: now.toISOString(),
               },
-              timeRangeSlicer: {
-                duration: 'HOURS',
-                length: 1,
-              },
             });
+            hcTodayTotal = Math.max(0, Math.round(todayAgg.COUNT_TOTAL ?? 0));
 
-            const bucketUpdates: Array<{ hour: number; healthConnectSteps: number }> = [];
-            for (const group of hourlyAgg) {
-              const hourStart = new Date(group.startTime);
-              const hour = hourStart.getHours();
-              const count = Math.max(0, Math.round(group.result.COUNT_TOTAL ?? 0));
-              bucketUpdates.push({ hour, healthConnectSteps: count });
-            }
-            if (bucketUpdates.length > 0) {
-              await stepRepository.mergeHourlyBuckets(todayISO, bucketUpdates);
-            }
+            // Clear any legacy hourly buckets that previously caused double-counting
+            await stepRepository.clearHourlyBucketsForDate(todayISO);
           }
         }
       } catch {
@@ -399,9 +411,8 @@ export const stepService = {
       }
     }
 
-    // 3. Persist fused today total
-    const todayBuckets = await stepRepository.getHourlyBuckets(todayISO);
-    const fusedTotal = todayBuckets.reduce((sum, b) => sum + b.fusedSteps, 0);
+    // 3. Fuse today's full-day totals without hourly double-counting
+    const fusedTotal = computeDailyFusedSteps(hcTodayTotal, hardwareTodayTotal);
     const source: StepSource =
       hasSensor && hasHealthConnect
         ? 'fused_android'

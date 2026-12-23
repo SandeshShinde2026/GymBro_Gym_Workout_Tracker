@@ -43,6 +43,42 @@ export function computeSensorDelta(input: SensorDeltaInput): SensorDeltaResult {
   };
 }
 
+/**
+ * Computes step delta strictly within the same local calendar day.
+ * If the previous snapshot occurred on an earlier day (or is missing),
+ * returns 0 so uncaptured steps from yesterday never leak into today.
+ */
+export function computeSameDaySensorDelta(
+  input: SensorDeltaInput & {
+    lastSnapshotAt?: string | null;
+    todayISO: string;
+  }
+): SensorDeltaResult {
+  const { lastSnapshotAt, todayISO, ...rest } = input;
+  if (!lastSnapshotAt) {
+    return { delta: 0, resetDetected: false };
+  }
+  const snapshotDate = getLocalDateISO(new Date(lastSnapshotAt));
+  if (snapshotDate !== todayISO) {
+    return { delta: 0, resetDetected: false };
+  }
+  return computeSensorDelta(rest);
+}
+
+/**
+ * Fuses today's Health Connect total and today's same-day hardware sensor total
+ * by taking the maximum of the two full-day totals, preventing double-counting.
+ */
+export function computeDailyFusedSteps(
+  healthConnectSteps: number,
+  hardwareSteps: number
+): number {
+  return Math.max(
+    0,
+    Math.round(Math.max(Math.max(0, healthConnectSteps), Math.max(0, hardwareSteps)))
+  );
+}
+
 export interface HourlyFusionResult {
   fusedByHour: number[];
   totalSteps: number;
