@@ -59,7 +59,7 @@
           "image": "./assets/GymBro_Android_Foreground_1024.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#00051B"
+          "backgroundColor": "#000000"
         }
       ],
       [

@@ -169,6 +169,7 @@ export const syncService = {
       return;
     }
 
+    const authedUserId = sessionData.session.user.id;
     useSyncStore.getState().setSyncState({ status: 'syncing', lastError: null });
 
     try {
@@ -185,6 +186,15 @@ export const syncService = {
 
       for (const item of queue) {
         const rawPayload = JSON.parse(item.payload) as Record<string, unknown>;
+        if (typeof rawPayload.user_id === 'string' && rawPayload.user_id !== authedUserId) {
+          if (rawPayload.user_id === '00000000-0000-4000-8000-000000000001') {
+            rawPayload.user_id = authedUserId;
+          } else {
+            // Queue item belongs to a different signed-out user; drop it so it cannot trigger RLS errors.
+            await syncQueueRepository.remove(item.id);
+            continue;
+          }
+        }
         if (item.operation === 'delete') {
           const { error } = await withTimeout(
             Promise.resolve(supabase.from(item.entityType).delete().eq('id', item.entityId)),
@@ -200,7 +210,7 @@ export const syncService = {
           const normalized = await normalizeUpsertPayload(
             item.entityType,
             item.entityId,
-            userId,
+            authedUserId,
             rawPayload
           );
           const conflictTarget =
@@ -208,7 +218,9 @@ export const syncService = {
               ? 'user_id,exercise_id,record_type'
               : item.entityType === 'weekly_plan_days'
                 ? 'user_id,day_of_week'
-                : 'id';
+                : item.entityType === 'daily_steps'
+                  ? 'user_id,date'
+                  : 'id';
 
           const op =
             normalized.mode === 'update'
@@ -230,12 +242,12 @@ export const syncService = {
       }
 
       // Pull delta changes from Supabase since last_synced_at even if one push item failed
-      const lastSynced = await syncQueueRepository.getMeta(`last_synced_at_${userId}`);
-      await withTimeout(this.pullRemoteDeltas(userId, lastSynced), 'Pull remote changes');
+      const lastSynced = await syncQueueRepository.getMeta(`last_synced_at_${authedUserId}`);
+      await withTimeout(this.pullRemoteDeltas(authedUserId, lastSynced), 'Pull remote changes');
 
       const syncedAt = nowUTCISO();
       if (failedCount === 0) {
-        await syncQueueRepository.setMeta(`last_synced_at_${userId}`, syncedAt);
+        await syncQueueRepository.setMeta(`last_synced_at_${authedUserId}`, syncedAt);
       }
       const remaining = await this.refreshPendingCount();
       useSyncStore.getState().setSyncState({
@@ -265,6 +277,51 @@ export const syncService = {
     // Build set of locally dirty entities so pull never clobbers pending edits
     const pendingItems = await syncQueueRepository.listPending();
     const dirtyKeys = new Set(pendingItems.map((i) => `${i.entityType}:${i.entityId}`));
+
+    // Ensure local user profile exists before inserting user-owned rows (FK: user_id -> users.id)
+    const localUser = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM users WHERE id = ?`,
+      [userId]
+    );
+    if (!localUser) {
+      const { data: remoteUser } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+      if (!remoteUser) return;
+      await db.runAsync(
+        `INSERT INTO users (
+          id, email, display_name, username, share_stats_with_bros,
+          preferred_unit, height_cm, timezone, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO NOTHING`,
+        [
+          remoteUser.id,
+          remoteUser.email ?? '',
+          remoteUser.display_name ?? 'Athlete',
+          remoteUser.username ?? null,
+          remoteUser.share_stats_with_bros === false ? 0 : 1,
+          remoteUser.preferred_unit ?? 'kg',
+          remoteUser.height_cm ?? null,
+          remoteUser.timezone ?? 'UTC',
+          remoteUser.created_at ?? nowUTCISO(),
+          remoteUser.updated_at ?? nowUTCISO(),
+        ]
+      );
+    }
+
+    const runIgnoreFk = async (sql: string, params: (string | number | null)[]) => {
+      try {
+        await db.runAsync(sql, params);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('FOREIGN KEY constraint failed') || msg.includes('code 19')) {
+          return;
+        }
+        throw err;
+      }
+    };
 
     const fetchTable = async <T extends Record<string, unknown>>(
       table: string,
@@ -362,7 +419,7 @@ export const syncService = {
     const wes = await fetchTable<Record<string, unknown>>('workout_exercises', false);
     for (const row of wes) {
       if (dirtyKeys.has(`workout_exercises:${row.id}`)) continue;
-      await db.runAsync(
+      await runIgnoreFk(
         `INSERT INTO workout_exercises (
           id, workout_session_id, exercise_id, exercise_order, notes, created_at, updated_at, deleted_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -389,7 +446,7 @@ export const syncService = {
     const sets = await fetchTable<Record<string, unknown>>('workout_sets', false);
     for (const row of sets) {
       if (dirtyKeys.has(`workout_sets:${row.id}`)) continue;
-      await db.runAsync(
+      await runIgnoreFk(
         `INSERT INTO workout_sets (
           id, workout_exercise_id, set_number, weight, target_reps, actual_reps,
           set_type, is_completed, notes, created_at, updated_at, deleted_at
@@ -571,7 +628,7 @@ export const syncService = {
     const planExercises = await fetchTable<Record<string, unknown>>('weekly_plan_exercises', false);
     for (const row of planExercises) {
       if (dirtyKeys.has(`weekly_plan_exercises:${row.id}`)) continue;
-      await db.runAsync(
+      await runIgnoreFk(
         `INSERT INTO weekly_plan_exercises (
           id, weekly_plan_day_id, exercise_id, exercise_order, created_at, updated_at, deleted_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -596,7 +653,7 @@ export const syncService = {
     const prs = await fetchTable<Record<string, unknown>>('personal_records');
     for (const row of prs) {
       if (dirtyKeys.has(`personal_records:${row.id}`)) continue;
-      await db.runAsync(
+      await runIgnoreFk(
         `INSERT INTO personal_records (
           id, user_id, exercise_id, record_type, weight, reps, value, achieved_at, workout_set_id, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
