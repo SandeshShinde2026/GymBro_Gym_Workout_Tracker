@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
+import { registerBackgroundStepSyncAsync } from '@/services/backgroundStepSync';
 import { getSupabaseClient } from '@/services/supabase';
 import { syncService } from '@/services/syncService';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -68,6 +69,7 @@ function RootNavigator() {
   useEffect(() => {
     if (!isInitialized || !user) return;
     void syncService.syncNow(user.id);
+    void registerBackgroundStepSyncAsync();
     const unsubscribeNet = syncService.startNetworkListener(() => useAuthStore.getState().user?.id ?? null);
     const appStateSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
