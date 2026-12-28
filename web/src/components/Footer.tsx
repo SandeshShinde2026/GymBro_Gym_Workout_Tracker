@@ -40,6 +40,9 @@ export function Footer() {
             <Link href="/terms" className="hover:text-on-surface transition-colors">
               Terms of Service
             </Link>
+            <Link href="/admin" className="hover:text-on-surface transition-colors">
+              Admin
+            </Link>
           </nav>
 
           {/* Social Links */}
