@@ -44,11 +44,13 @@ export const weeklyPlanRepository = {
     for (let day = 0; day < 7; day += 1) {
       if (present.has(day)) continue;
       const id = generateUUID();
+      // Use epoch updated_at for unconfigured placeholder days so remote saved plans
+      // from Supabase always win during sync reconciliation.
       await db.runAsync(
         `INSERT INTO weekly_plan_days (id, user_id, day_of_week, day_name, is_rest_day, created_at, updated_at)
-         VALUES (?, ?, ?, '', 0, ?, ?)
+         VALUES (?, ?, ?, '', 0, ?, '1970-01-01T00:00:00.000Z')
          ON CONFLICT(user_id, day_of_week) DO NOTHING`,
-        [id, userId, day, now, now]
+        [id, userId, day, now]
       );
     }
   },

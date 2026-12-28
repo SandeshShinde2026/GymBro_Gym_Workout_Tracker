@@ -547,14 +547,27 @@ export const syncService = {
     const planDays = await fetchTable<Record<string, unknown>>('weekly_plan_days');
     for (const row of planDays) {
       if (dirtyKeys.has(`weekly_plan_days:${row.id}`)) continue;
-      const existing = await db.getFirstAsync<{ id: string; updated_at: string }>(
-        `SELECT id, updated_at FROM weekly_plan_days WHERE user_id = ? AND day_of_week = ?`,
+      const existing = await db.getFirstAsync<{
+        id: string;
+        day_name: string;
+        is_rest_day: number;
+        updated_at: string;
+      }>(
+        `SELECT id, day_name, is_rest_day, updated_at FROM weekly_plan_days WHERE user_id = ? AND day_of_week = ?`,
         [row.user_id as string, Number(row.day_of_week)]
       );
       if (existing && dirtyKeys.has(`weekly_plan_days:${existing.id}`)) continue;
 
       if (existing && existing.id !== row.id) {
-        if (String(row.updated_at) < existing.updated_at) continue;
+        const localExCountRow = await db.getFirstAsync<{ cnt: number }>(
+          `SELECT COUNT(*) AS cnt FROM weekly_plan_exercises WHERE weekly_plan_day_id = ? AND deleted_at IS NULL`,
+          [existing.id]
+        );
+        const isLocalEmptyPlaceholder =
+          existing.day_name === '' &&
+          existing.is_rest_day === 0 &&
+          (localExCountRow?.cnt ?? 0) === 0;
+        if (!isLocalEmptyPlaceholder && String(row.updated_at) < existing.updated_at) continue;
         await db.withTransactionAsync(async () => {
           const prevExRows = await db.getAllAsync<{
             id: string;
