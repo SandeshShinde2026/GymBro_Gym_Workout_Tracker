@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 const SECTIONS = [
   {
     title: '1. Fitness & Medical Disclaimer',
-    body: 'GymBro is a personal workout and step-tracking journal for informational purposes only. It does not provide medical advice, diagnosis, or treatment. Consult a qualified professional before starting any exercise program.',
+    body: 'GymBroz is a personal workout and step-tracking journal for informational purposes only. It does not provide medical advice, diagnosis, or treatment. Consult a qualified professional before starting any exercise program.',
   },
   {
     title: '2. Accounts & Community Conduct',

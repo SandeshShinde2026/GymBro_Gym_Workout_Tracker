@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — GymBro',
+  title: 'Privacy Policy — GymBroz',
   description:
-    'Privacy Policy for GymBro: how we handle account, workout, Apple HealthKit, and Android Health Connect data.',
+    'Privacy Policy for GymBroz: how we handle account, workout, Apple HealthKit, and Android Health Connect data.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -15,14 +15,14 @@ export default function PrivacyPolicyPage() {
           Legal &amp; Compliance
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Privacy Policy — GymBro
+          Privacy Policy — GymBroz
         </h1>
         <p className="text-sm text-[#9AA4B8]">Effective Date: December 23, 2026</p>
       </div>
 
       <div className="space-y-8 text-sm leading-relaxed text-[#C7D0E0] sm:text-base">
         <p>
-          GymBro (<code className="text-white">com.svnate.gymbro</code>) is designed as a
+          GymBroz (<code className="text-white">com.svnate.gymbro</code>) is designed as a
           privacy-first strength training journal and step tracker. We collect only the minimum data
           needed to store, synchronize, and analyze your workouts and daily movement across your
           devices.
@@ -35,7 +35,7 @@ export default function PrivacyPolicyPage() {
               <strong className="text-white">Account Information:</strong> Email address, display
               name, and optional <code className="text-white">@username</code> used for
               authentication (Email, Google Sign-In, or Sign in with Apple), profile sync, and
-              GymBro friend discovery.
+              GymBroz friend discovery.
             </li>
             <li>
               <strong className="text-white">Training Data:</strong> Workout sessions, exercises,
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[#9AA4B8]">
                 <li>
                   <strong className="text-white">iOS (Apple HealthKit &amp; CoreMotion):</strong>{' '}
-                  With your explicit permission, GymBro reads your daily and recent step count (
+                  With your explicit permission, GymBroz reads your daily and recent step count (
                   <code className="text-white">HKQuantityTypeIdentifierStepCount</code>) from Apple
                   HealthKit and uses CoreMotion (<code className="text-white">CMPedometer</code>)
                   for live foreground step updates.
@@ -56,7 +56,7 @@ export default function PrivacyPolicyPage() {
                   <strong className="text-white">
                     Android (Health Connect &amp; Physical Activity Sensor):
                   </strong>{' '}
-                  With your explicit permission, GymBro reads and writes daily step counts (
+                  With your explicit permission, GymBroz reads and writes daily step counts (
                   <code className="text-white">StepsRecord</code>) via Android Health Connect and
                   reads your device&apos;s built-in hardware step counter (
                   <code className="text-white">ACTIVITY_RECOGNITION</code>).
@@ -80,7 +80,7 @@ export default function PrivacyPolicyPage() {
               streaks, and workout/step comparisons with accepted GymBros.
             </li>
             <li>
-              <strong className="text-white">No Advertising or Data Brokers:</strong> GymBro{' '}
+              <strong className="text-white">No Advertising or Data Brokers:</strong> GymBroz{' '}
               <strong className="text-white">never</strong> uses Apple HealthKit or Android Health
               Connect data for advertising, marketing, profiling, or sale/transfer to third-party
               data brokers.
@@ -138,7 +138,7 @@ export default function PrivacyPolicyPage() {
               <strong className="text-white">External Deletion Request:</strong> If you no longer
               have the app installed, email{' '}
               <a
-                href="mailto:support@svnate.com?subject=GymBro%20Account%20Deletion%20Request"
+                href="mailto:support@svnate.com?subject=GymBroz%20Account%20Deletion%20Request"
                 className="text-[#5CA0FF] underline"
               >
                 support@svnate.com

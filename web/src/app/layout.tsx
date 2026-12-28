@@ -4,7 +4,7 @@ import { Footer } from '@/components/Footer';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GymBro — Train harder. Track smarter. Grow stronger.',
+  title: 'GymBroz — Train harder. Track smarter. Grow stronger.',
   description:
     'Your workouts, personal records and progress. Everything you need to become stronger, in one place. Available on iOS & Android.',
   icons: {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     apple: '/gymbro-icon.png',
   },
   openGraph: {
-    title: 'GymBro — Train harder. Track smarter. Grow stronger.',
+    title: 'GymBroz — Train harder. Track smarter. Grow stronger.',
     description:
       'Your workouts, personal records and progress. Everything you need to become stronger, in one place.',
     type: 'website',

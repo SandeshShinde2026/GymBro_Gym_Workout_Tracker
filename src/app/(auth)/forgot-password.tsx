@@ -119,7 +119,7 @@ export default function ForgotPasswordScreen() {
           <View style={{ gap: spacing.xs }}>
             <ThemedText variant="largeTitle">Reset Password</ThemedText>
             <ThemedText variant="body" color={colors.textSecondary}>
-              Enter the email associated with your GymBro account and we&apos;ll send you a secure reset link.
+              Enter the email associated with your GymBroz account and we&apos;ll send you a secure reset link.
             </ThemedText>
           </View>
 

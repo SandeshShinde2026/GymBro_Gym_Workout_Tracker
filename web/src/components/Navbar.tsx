@@ -32,13 +32,13 @@ export function Navbar() {
         >
           <Image
             src="/gymbro-icon.png"
-            alt="GymBro Logo"
+            alt="GymBroz Logo"
             width={36}
             height={36}
             className="w-8 h-8 md:w-9 md:h-9 object-contain mix-blend-lighten rounded-sm"
           />
           <span className="font-headline text-headline-sm text-on-surface tracking-tight">
-            GymBro
+            GymBroz
           </span>
         </Link>
 
@@ -135,7 +135,7 @@ export function Navbar() {
               onClick={() => setMenuOpen(false)}
               className="mt-1 inline-flex items-center justify-center w-full px-5 py-3 rounded-DEFAULT bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg"
             >
-              Download GymBro
+              Download GymBroz
             </Link>
           </nav>
         </div>

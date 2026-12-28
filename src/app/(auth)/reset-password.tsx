@@ -65,7 +65,7 @@ export default function ResetPasswordScreen() {
       <View style={{ gap: spacing.xs }}>
         <ThemedText variant="largeTitle">Set New Password</ThemedText>
         <ThemedText variant="body" color={colors.textSecondary}>
-          Choose a strong password for your GymBro account.
+          Choose a strong password for your GymBroz account.
         </ThemedText>
       </View>
 

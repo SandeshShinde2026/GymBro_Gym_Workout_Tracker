@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "GymBro",
+    "name": "GymBroz",
     "slug": "gymbro-workout-tracker",
     "owner": "sandyshinde2026s-team",
     "scheme": "gymbro",
@@ -45,7 +45,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "GymBro reads your daily step count from Apple Health to display your daily movement alongside your workouts.",
+          "NSHealthShareUsageDescription": "GymBroz reads your daily step count from Apple Health to display your daily movement alongside your workouts.",
           "NSHealthUpdateUsageDescription": false,
           "background": true
         }

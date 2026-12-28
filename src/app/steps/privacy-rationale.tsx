@@ -20,15 +20,15 @@ export default function HealthPermissionsRationaleScreen() {
       <Card style={{ gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="footsteps" size={22} color={colors.accentText} />
-          <ThemedText variant="headline">Why GymBro Requests Step Access</ThemedText>
+          <ThemedText variant="headline">Why GymBroz Requests Step Access</ThemedText>
         </View>
         <ThemedText variant="body" color={colors.textSecondary}>
-          GymBro reads your daily step count from Apple HealthKit (iOS) or Android Health Connect
+          GymBroz reads your daily step count from Apple HealthKit (iOS) or Android Health Connect
           and your device&apos;s hardware step sensor to display your daily movement goal, streaks,
           and step comparisons with accepted GymBros.
         </ThemedText>
         <ThemedText variant="body" color={colors.textSecondary}>
-          On Android, GymBro may also write hardware-recorded step buckets back to Health Connect
+          On Android, GymBroz may also write hardware-recorded step buckets back to Health Connect
           so your daily activity stays synchronized without double-counting.
         </ThemedText>
         <ThemedText variant="bodyMedium">

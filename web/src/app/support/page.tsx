@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { Mail, ShieldAlert, Trash2 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Support & Account Deletion — GymBro',
-  description: 'Get help with GymBro or request complete account and data deletion.',
+  title: 'Support & Account Deletion — GymBroz',
+  description: 'Get help with GymBroz or request complete account and data deletion.',
 };
 
 export default function SupportPage() {
@@ -18,7 +18,7 @@ export default function SupportPage() {
           Support &amp; Account Deletion
         </h1>
         <p className="text-sm text-[#9AA4B8]">
-          Need assistance with GymBro or want to permanently delete your cloud &amp; local data?
+          Need assistance with GymBroz or want to permanently delete your cloud &amp; local data?
         </p>
       </div>
 
@@ -31,10 +31,10 @@ export default function SupportPage() {
             <div className="space-y-2">
               <h2 className="text-lg font-bold text-white">In-App Account Deletion (Instant)</h2>
               <p className="text-sm leading-relaxed text-[#9AA4B8]">
-                Open <strong className="text-white">GymBro</strong> → go to{' '}
+                Open <strong className="text-white">GymBroz</strong> → go to{' '}
                 <strong className="text-white">Progress → Settings → Delete Account</strong> and
                 confirm. This immediately deletes your authentication record, workouts, PRs, goals,
-                step history, and GymBro friendships from both your device and our cloud database.
+                step history, and GymBroz friendships from both your device and our cloud database.
               </p>
             </div>
           </div>
@@ -50,12 +50,12 @@ export default function SupportPage() {
                 External Account Deletion &amp; Contact Support
               </h2>
               <p className="text-sm leading-relaxed text-[#9AA4B8]">
-                If you uninstalled GymBro and cannot access the in-app deletion button, email us
+                If you uninstalled GymBroz and cannot access the in-app deletion button, email us
                 from your registered account email address and we will permanently delete your
                 account within 7 days.
               </p>
               <a
-                href="mailto:support@svnate.com?subject=GymBro%20Support%20/%20Account%20Deletion"
+                href="mailto:support@svnate.com?subject=GymBroz%20Support%20/%20Account%20Deletion"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#075BFF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1a6aff]"
               >
                 <Mail className="h-4 w-4" />

@@ -67,7 +67,7 @@ export default function SignInScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <GymBroLogo size={52} framed />
           <View style={{ gap: 2 }}>
-            <ThemedText variant="largeTitle">GymBro</ThemedText>
+            <ThemedText variant="largeTitle">GymBroz</ThemedText>
             <ThemedText variant="caption" color={colors.accentText}>
               STRENGTH & STEP TRACKER
             </ThemedText>
@@ -149,7 +149,7 @@ export default function SignInScreen() {
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
         <ThemedText variant="body" color={colors.textSecondary}>
-          New to GymBro?
+          New to GymBroz?
         </ThemedText>
         <Link href="/(auth)/sign-up" asChild>
           <Pressable hitSlop={8}>

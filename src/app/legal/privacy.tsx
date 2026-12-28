@@ -12,7 +12,7 @@ const SECTIONS = [
   },
   {
     title: '2. Apple HealthKit & Android Health Connect',
-    body: 'With your permission, GymBro reads daily step counts from Apple HealthKit / CoreMotion (iOS) and reads/writes Steps in Android Health Connect alongside the built-in hardware step counter. Health data is used strictly for in-app fitness tracking and GymBro comparisons — never for advertising or sold to data brokers.',
+    body: 'With your permission, GymBroz reads daily step counts from Apple HealthKit / CoreMotion (iOS) and reads/writes Steps in Android Health Connect alongside the built-in hardware step counter. Health data is used strictly for in-app fitness tracking and GymBro comparisons — never for advertising or sold to data brokers.',
   },
   {
     title: '3. GymBros Social Sharing',

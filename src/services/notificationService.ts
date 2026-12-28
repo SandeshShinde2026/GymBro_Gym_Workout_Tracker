@@ -75,7 +75,7 @@ export const notificationService = {
       await Notifications.scheduleNotificationAsync({
         content: {
           title: 'Time to Train',
-          body: 'Log your sets and keep your streak alive in GymBro.',
+          body: 'Log your sets and keep your streak alive in GymBroz.',
           data: { type: 'daily_workout_reminder' },
         },
         trigger: {

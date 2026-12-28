@@ -33,7 +33,7 @@ const STORY_BEATS = [
     id: 1,
     tag: '02 · Overload',
     title: 'Push past last session',
-    desc: 'Hit 38 kg × 8 on Set 4 while GymBro tracks rest and compares against your history.',
+    desc: 'Hit 38 kg × 8 on Set 4 while GymBroz tracks rest and compares against your history.',
     duration: '36:12',
     status: 'PR Pace',
     activeSet: 4,
@@ -51,21 +51,21 @@ const STORY_BEATS = [
 
 const FAQS = [
   {
-    q: 'What is GymBro?',
-    a: 'GymBro is a gym workout tracker and daily step-counting app for iOS and Android. It lets you log workouts offline-first, detect personal records automatically, track daily steps via Apple HealthKit and Android Health Connect, and compare progress with your GymBros.',
+    q: 'What is GymBroz?',
+    a: 'GymBroz is a gym workout tracker and daily step-counting app for iOS and Android. It lets you log workouts offline-first, detect personal records automatically, track daily steps via Apple HealthKit and Android Health Connect, and compare progress with your GymBros.',
     defaultOpen: true,
   },
   {
-    q: 'Is GymBro completely free?',
-    a: 'Yes. GymBro is 100% free to use with no subscriptions, no paywalls, and no ads. All workout logging, analytics, step tracking, and GymBro comparison features are included.',
+    q: 'Is GymBroz completely free?',
+    a: 'Yes. GymBroz is 100% free to use with no subscriptions, no paywalls, and no ads. All workout logging, analytics, step tracking, and GymBroz comparison features are included.',
   },
   {
-    q: 'Does GymBro work offline at the gym?',
+    q: 'Does GymBroz work offline at the gym?',
     a: 'Yes. Workouts, sets, custom exercises, and body weight entries are saved locally on your device first so you can log without Wi-Fi or cell signal, and automatically sync to the cloud when you reconnect.',
   },
   {
     q: 'How does daily step tracking work?',
-    a: 'On iOS, GymBro syncs with Apple HealthKit and CoreMotion; on Android, it combines your device hardware step sensor with Google Health Connect so your daily step counts stay accurate even when the app is closed.',
+    a: 'On iOS, GymBroz syncs with Apple HealthKit and CoreMotion; on Android, it combines your device hardware step sensor with Google Health Connect so your daily step counts stay accurate even when the app is closed.',
   },
   {
     q: 'Can I add custom exercises and weekly plans?',
@@ -173,7 +173,7 @@ export default function HomePage() {
                 href="#download"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-DEFAULT bg-primary hover:bg-primary-hover text-on-primary shadow-[0_12px_32px_-8px_rgba(49,94,251,0.5)] hover:shadow-[0_16px_36px_-6px_rgba(49,94,251,0.65)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan"
               >
-                <span className="font-label text-label-lg">Download GymBro</span>
+                <span className="font-label text-label-lg">Download GymBroz</span>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   arrow_forward
                 </span>
@@ -1035,7 +1035,7 @@ export default function HomePage() {
               Your next PR is waiting.
             </h2>
             <p className="font-body text-body-md md:text-body-lg text-on-surface-muted mt-3 text-pretty">
-              GymBro automatically tracks your best performances and helps you understand how much
+              GymBroz automatically tracks your best performances and helps you understand how much
               stronger you&apos;re getting.
             </p>
           </div>
@@ -1802,7 +1802,7 @@ export default function HomePage() {
             Your strength journey starts here.
           </h2>
           <p className="font-body text-body-lg text-on-surface-muted max-w-[540px] text-pretty">
-            Every workout. Every rep. Every milestone. Track it all with GymBro.
+            Every workout. Every rep. Every milestone. Track it all with GymBroz.
           </p>
 
           <div className="w-full sm:w-auto pt-1">
@@ -1813,7 +1813,7 @@ export default function HomePage() {
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 download
               </span>
-              <span className="font-label text-label-lg">Get GymBro</span>
+              <span className="font-label text-label-lg">Get GymBroz</span>
             </a>
           </div>
 

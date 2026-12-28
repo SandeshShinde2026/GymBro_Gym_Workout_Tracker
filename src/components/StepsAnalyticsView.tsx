@@ -118,7 +118,7 @@ export function StepsAnalyticsView({
         <Card style={{ gap: 10 }}>
           <ThemedText variant="headline">Connect OS Step Tracking</ThemedText>
           <ThemedText variant="caption" color={colors.textSecondary}>
-            Grant motion & health permissions so GymBro automatically records your daily steps even when closed.
+            Grant motion & health permissions so GymBroz automatically records your daily steps even when closed.
           </ThemedText>
           <Button title="Enable Step Tracking" onPress={onRequestAccess} />
         </Card>
