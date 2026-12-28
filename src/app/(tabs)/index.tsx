@@ -171,7 +171,7 @@ export default function HomeDashboardScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <GymBroLogo size={24} />
             <ThemedText variant="headline" style={{ fontSize: 19, letterSpacing: -0.4 }}>
-              Gym<ThemedText variant="headline" color={colors.accentText} style={{ fontSize: 19 }}>Bro</ThemedText>
+              Gym<ThemedText variant="headline" color={colors.accentText} style={{ fontSize: 19 }}>Broz</ThemedText>
             </ThemedText>
           </View>
 
