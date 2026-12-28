@@ -325,11 +325,12 @@ export const syncService = {
 
     const fetchTable = async <T extends Record<string, unknown>>(
       table: string,
-      applyUserFilter = true
+      applyUserFilter = true,
+      applySinceFilter = true
     ): Promise<T[]> => {
       let q = supabase.from(table).select('*');
       if (applyUserFilter) q = q.eq('user_id', userId);
-      if (sinceISO) q = q.gt('updated_at', sinceISO);
+      if (applySinceFilter && sinceISO) q = q.gt('updated_at', sinceISO);
       const { data, error } = await q;
       if (error || !data) return [];
       return data as T[];
@@ -544,7 +545,8 @@ export const syncService = {
     }
 
     // Weekly Plan Days (reconcile id mismatches safely under PRAGMA foreign_keys = ON)
-    const planDays = await fetchTable<Record<string, unknown>>('weekly_plan_days');
+    // Always fetch all 7 days (ignore sinceISO) so a prior sync watermark never strands a user's plan.
+    const planDays = await fetchTable<Record<string, unknown>>('weekly_plan_days', true, false);
     for (const row of planDays) {
       if (dirtyKeys.has(`weekly_plan_days:${row.id}`)) continue;
       const existing = await db.getFirstAsync<{
@@ -637,8 +639,8 @@ export const syncService = {
       }
     }
 
-    // Weekly Plan Exercises
-    const planExercises = await fetchTable<Record<string, unknown>>('weekly_plan_exercises', false);
+    // Weekly Plan Exercises (always fetch all for user so FK reconciliation never leaves them behind)
+    const planExercises = await fetchTable<Record<string, unknown>>('weekly_plan_exercises', false, false);
     for (const row of planExercises) {
       if (dirtyKeys.has(`weekly_plan_exercises:${row.id}`)) continue;
       await runIgnoreFk(
