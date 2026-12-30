@@ -23,6 +23,7 @@ const ENTITY_PUSH_ORDER: Record<SyncEntityType, number> = {
 };
 
 let activeSyncPromise: Promise<void> | null = null;
+let queuedResyncUserId: string | null = null;
 const SYNC_TIMEOUT_MS = 30_000;
 
 function withTimeout<T>(promise: Promise<T>, label: string, ms = SYNC_TIMEOUT_MS): Promise<T> {
@@ -129,8 +130,25 @@ export const syncService = {
   },
 
   async syncNow(userId: string): Promise<void> {
-    if (activeSyncPromise) return activeSyncPromise;
-    activeSyncPromise = this._executeSync(userId).finally(() => {
+    if (activeSyncPromise) {
+      queuedResyncUserId = userId;
+      return activeSyncPromise;
+    }
+    const run = async (uid: string): Promise<void> => {
+      try {
+        await this._executeSync(uid);
+      } finally {
+        const nextUid = queuedResyncUserId;
+        queuedResyncUserId = null;
+        if (nextUid) {
+          const pending = await syncQueueRepository.getPendingCount().catch(() => 0);
+          if (pending > 0) {
+            await this._executeSync(nextUid);
+          }
+        }
+      }
+    };
+    activeSyncPromise = run(userId).finally(() => {
       activeSyncPromise = null;
     });
     return activeSyncPromise;

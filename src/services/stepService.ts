@@ -413,6 +413,14 @@ export const stepService = {
 
     // 3. Fuse today's full-day totals without hourly double-counting
     const fusedTotal = computeDailyFusedSteps(hcTodayTotal, hardwareTodayTotal);
+    const existing = await stepRepository.getByDate(userId, todayISO);
+
+    // Never let a degraded sensor-only fallback (e.g. Health Connect blocked in background)
+    // overwrite a higher step count already recorded today.
+    if (!hasHealthConnect && existing && existing.steps >= fusedTotal) {
+      return existing;
+    }
+
     const source: StepSource =
       hasSensor && hasHealthConnect
         ? 'fused_android'

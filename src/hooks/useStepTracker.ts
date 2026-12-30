@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { stepRepository } from '@/database/repositories/stepRepository';
 import { computeStepSummary, type StepSummaryStats } from '@/services/stepFusion';
-import {
-  stepService,
-  type StepAvailability,
-} from '@/services/stepService';
+import { stepService, type StepAvailability } from '@/services/stepService';
+import { syncService } from '@/services/syncService';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import type { DailyStepsEntry } from '@/types/models';
@@ -67,6 +65,7 @@ export function useStepTracker(daysHistory = 30) {
         );
         const baseline = (await loadLocal()) ?? syncedToday?.steps ?? 0;
         attachLiveListener(baseline, true);
+        void syncService.syncNow(userId);
       } else {
         await loadLocal();
         attachLiveListener(0, false);
@@ -97,6 +96,7 @@ export function useStepTracker(daysHistory = 30) {
           existing?.source ?? 'sensor'
         );
         await loadLocal();
+        void syncService.syncNow(userId);
       }
     },
     [loadLocal, setDailyStepGoal, todaySteps, userId]
