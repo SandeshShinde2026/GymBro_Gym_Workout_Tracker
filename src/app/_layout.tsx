@@ -86,7 +86,7 @@ function RootNavigator() {
   useEffect(() => {
     if (!isInitialized) return;
     if (isPasswordRecovery) return;
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = segments[0] === '(auth)' || (segments[0] as string) === 'auth';
     if (!user && !inAuthGroup) {
       router.replace('/(auth)/sign-in');
     } else if (user && inAuthGroup) {
@@ -120,6 +120,7 @@ function RootNavigator() {
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="auth/callback" options={{ animation: 'none' }} />
         <Stack.Screen name="profile" options={{ presentation: 'card' }} />
         <Stack.Screen name="settings" options={{ presentation: 'card' }} />
         <Stack.Screen name="workout/active" options={{ presentation: 'fullScreenModal' }} />
